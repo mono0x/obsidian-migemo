@@ -1,4 +1,11 @@
 {
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
-	"extends": ["github>mono0x/renovate-config:maintenance"]
+	"extends": ["github>mono0x/renovate-config:maintenance"],
+	"packageRules": [
+		{
+			"description": "Keep TypeScript below 7 until typescript-eslint can run without TypeScript 6.",
+			"matchPackageNames": ["typescript"],
+			"allowedVersions": "<7"
+		}
+	]
 }
