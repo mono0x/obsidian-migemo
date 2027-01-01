@@ -151,9 +151,11 @@ In that environment, set the `RELEASE_APP_CLIENT_ID` variable and the
 2. Select **Actions → Release → Run workflow** on `main`. Enter a stable
    version such as `0.0.1` without a leading `v`. You can use the current
    version if it has no tag yet.
-3. **Release** pushes the version commit, if needed, and the matching tag
-   together. The tag starts **Publish**, which runs **Release build** only
-   after CI passes on the tag.
+3. If the version changes, **Release** asks GitHub to sign the version commit
+   for the App and checks the signature before pushing the commit and tag
+   together. The App needs a bypass for required status checks because CI
+   runs after the push. The tag starts **Publish**, which runs **Release build**
+   only after CI passes on the tag.
 4. Review the draft and its three files in **Releases** before publishing it.
 
 If **Publish** fails temporarily, rerun it on the existing tag. Rerun all

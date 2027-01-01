@@ -84,18 +84,14 @@ jobs:
         with:
           version: '2026.12.15'
           cache: false
-      - name: Prepare version commit and tag
+      - name: Prepare release files
         env:
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           if [[ "$RELEASE_TAG" != "$(jq -r .version package.json)" ]]; then
             pnpm version "$RELEASE_TAG" --no-git-tag-version
-            git config user.name 'github-actions[bot]'
-            git config user.email 'github-actions[bot]@users.noreply.github.com'
-            git commit -m "Bump version to $RELEASE_TAG" -- package.json manifest.json versions.json
           fi
           ./scripts/check-release-version.sh "$RELEASE_TAG"
-          git tag "$RELEASE_TAG"
       - name: Create release App token
         id: app-token
         uses: actions/create-github-app-token@v3.4.0
@@ -107,6 +103,4 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
-        run: |
-          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
-            push --atomic origin HEAD:refs/heads/main "refs/tags/$RELEASE_TAG"
+        run: ./scripts/push-release.sh
