@@ -28,9 +28,9 @@ sorting. Select **M** again to run the original query.
 Search operators, quoted phrases, explicit `/regex/`, and other queries with
 special syntax go to Obsidian as typed. Single-character terms skip Migemo
 expansion to keep broad searches responsive. Obsidian's native search runs these
-regular expressions without the Unicode flag. Terms whose expansions contain
-characters outside the Basic Multilingual Plane stay literal to avoid partial
-surrogate matches. Migemo pauses during IME composition.
+regular expressions without the Unicode flag. Migemo emits characters outside
+the Basic Multilingual Plane as full-character alternatives to preserve those
+matches. Migemo pauses during IME composition.
 
 The Search integration uses Obsidian's Search view and its input layout. It was
 developed against Obsidian 1.12.7. The **M** toggle is disabled in Search views

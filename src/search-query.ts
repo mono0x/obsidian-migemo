@@ -16,9 +16,7 @@ export function expandSearchQuery(raw: string, dictionary: RegexDictionary): str
 
 		const query = dictionary.query(term);
 		try {
-			const pattern = query.toRegex();
-			// Native Search compiles regex literals without the Unicode flag.
-			if (/[\u{10000}-\u{10FFFF}]/u.test(pattern)) return term;
+			const pattern = forNativeRegex(query.toRegex());
 			expanded = true;
 			return `/${pattern.replaceAll('/', '\\/')}/`;
 		} finally {
@@ -26,4 +24,20 @@ export function expandSearchQuery(raw: string, dictionary: RegexDictionary): str
 		}
 	});
 	return expanded ? clauses.join(' ') : raw;
+}
+
+function forNativeRegex(pattern: string): string {
+	// Migemo groups single literal characters into classes. Obsidian's non-u
+	// regex needs supplementary characters outside those classes to match pairs.
+	return pattern.replace(/\\[\s\S]|\[(?:\\[\s\S]|[^\]\\])*\]/gu, (token) => {
+		if (!token.startsWith('[') || !/[\u{10000}-\u{10FFFF}]/u.test(token)) return token;
+		const bmp: string[] = [];
+		const alternatives: string[] = [];
+		for (const character of token.slice(1, -1)) {
+			if (character.length === 1) bmp.push(character);
+			else alternatives.push(character);
+		}
+		if (bmp.length) alternatives.unshift(`[${bmp.join('')}]`);
+		return `(?:${alternatives.join('|')})`;
+	});
 }

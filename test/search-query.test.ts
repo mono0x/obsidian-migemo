@@ -45,9 +45,30 @@ void test('generated slash delimiters are escaped and single characters stay lit
 	assert.equal(freed, true);
 });
 
-void test('expansions with supplementary characters fall back to native text', () => {
+void test('supplementary characters in classes match whole pairs with native regex flags', () => {
 	const dictionary = {
 		query: () => ({ toRegex: () => '[𠮷吉]', free: () => {} }),
 	};
-	assert.equal(expandSearchQuery('  yoshi  ', dictionary), '  yoshi  ');
+	const literal = expandSearchQuery('yoshi', dictionary);
+	const expression = new RegExp(literal.slice(1, -1));
+	assert.match('𠮷', expression);
+	assert.match('吉', expression);
+	assert.doesNotMatch('\uD842', expression);
+	assert.doesNotMatch('\uDFB7', expression);
+	assert.doesNotMatch('𠮶', expression);
+});
+
+void test('broad romaji expansions include common Japanese spellings with native regex flags', async () => {
+	const migemo = new Migemo();
+	try {
+		const dictionary = await migemo.load();
+		assert.ok(dictionary);
+		for (const input of ['shika', 'shi']) {
+			const expression = new RegExp(expandSearchQuery(input, dictionary).slice(1, -1));
+			assert.match('鹿', expression);
+			assert.match('歯科', expression);
+		}
+	} finally {
+		migemo.dispose();
+	}
 });
