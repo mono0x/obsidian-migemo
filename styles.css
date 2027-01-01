@@ -12,28 +12,26 @@
 .migemo-switcher-name,
 .migemo-switcher-alias,
 .migemo-switcher-path {
+	flex: 1 1 0;
 	min-width: 0;
+	max-width: max-content;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-.migemo-switcher-name:not(:only-child) {
-	max-width: 70%;
+.migemo-switcher-name {
+	flex-grow: 4;
 }
 
 .migemo-switcher-alias,
 .migemo-switcher-path {
-	flex: 1 1 0;
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
 }
 
-.migemo-switcher-alias {
-	max-width: max-content;
-}
-
 .migemo-switcher-path {
+	margin-left: auto;
 	direction: rtl;
 	text-align: right;
 }
