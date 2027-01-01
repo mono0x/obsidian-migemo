@@ -3,9 +3,11 @@ set -eu
 cd "$(dirname "$0")/.."
 
 assets=.migemo-assets
-wasm_archive=migemo-query-wasm_0.1.0.tar.gz
+wasm_version=0.1.0
+wasm_archive=migemo-query-wasm_${wasm_version}.tar.gz
 wasm_hash=0e6cd973c8d9aa5e3e75a9818d9d843ef4e76191bfeee0d3859e492a4fca8df3
-dict_archive=migemo-query-dict_0.20261230.1.tar.gz
+dict_version=0.20261230.1
+dict_archive=migemo-query-dict_${dict_version}.tar.gz
 dict_hash=3905115fcdebae2705886a4e046b280138b0da520daaba7f9c8aa9d446ba7299
 release_source="$wasm_archive $wasm_hash $dict_archive $dict_hash"
 
@@ -31,8 +33,8 @@ trap 'exit 1' HUP INT TERM
 mkdir -p "$temp/assets/simd" "$temp/assets/dict"
 
 download() {
-	curl -fLsS --retry 3 -H 'Accept: application/octet-stream' \
-		"https://api.github.com/repos/mono0x/$1/releases/assets/$2" -o "$temp/$3"
+	curl -fLsS --retry 3 \
+		"https://github.com/mono0x/$1/releases/download/v$2/$3" -o "$temp/$3"
 	printf '%s  %s\n' "$4" "$temp/$3" | shasum -a 256 -c -
 }
 
@@ -42,8 +44,8 @@ if [ "$mode" = --local ]; then
 	license=../migemo-query/LICENSE
 	source=local
 else
-	download migemo-query 972388938 "$wasm_archive" "$wasm_hash"
-	download migemo-query-dict 971581755 "$dict_archive" "$dict_hash"
+	download migemo-query "$wasm_version" "$wasm_archive" "$wasm_hash"
+	download migemo-query-dict "$dict_version" "$dict_archive" "$dict_hash"
 	mkdir "$temp/wasm" "$temp/dict"
 	tar -xzf "$temp/$wasm_archive" -C "$temp/wasm"
 	tar -xzf "$temp/$dict_archive" -C "$temp/dict"
