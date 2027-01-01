@@ -25,9 +25,9 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@v5.6.2
+      - uses: jdx/mise-action@v5.9.0
         with:
-          version: 2026.12.15
+          version: 2026.12.23
           cache: false
       - name: Verify release tag
         env:
