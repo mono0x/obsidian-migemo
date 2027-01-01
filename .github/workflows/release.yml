@@ -80,9 +80,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: jdx/mise-action@v5.6.2
+      - uses: jdx/mise-action@v5.9.0
         with:
-          version: '2026.12.15'
+          version: '2026.12.23'
           cache: false
       - name: Prepare release files
         env:
@@ -94,7 +94,7 @@ jobs:
           ./scripts/check-release-version.sh "$RELEASE_TAG"
       - name: Create release App token
         id: app-token
-        uses: actions/create-github-app-token@v3.4.0
+        uses: actions/create-github-app-token@v3.5.0
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
