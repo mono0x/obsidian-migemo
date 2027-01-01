@@ -1,7 +1,7 @@
 {
 	"id": "migemo",
 	"name": "Migemo",
-	"version": "0.1.0",
+	"version": "0.0.1",
 	"minAppVersion": "1.12.7",
 	"description": "Search Japanese notes and their contents by typing romaji.",
 	"author": "mono",

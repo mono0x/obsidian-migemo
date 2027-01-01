@@ -112,6 +112,13 @@ The dictionary combines data from UniDic, Mozc, and SudachiDict. The notices
 embedded in `main.js` include the upstream dictionary's source URLs, extraction
 details, and license texts.
 
+## License
+
+Migemo for Obsidian is available under the [MIT License](LICENSE).
+The original [Obsidian sample plugin](https://github.com/obsidianmd/obsidian-sample-plugin/tree/ee71d2a)
+is licensed under 0BSD, copyright 2020–2026 Dynalist Inc.
+The bundled WASM module and dictionary retain their own licenses.
+
 ## Release
 
 Install the GitHub App on this repository with permission to write contents,
@@ -125,7 +132,7 @@ In that environment, set the `RELEASE_APP_CLIENT_ID` variable and the
 
 1. Wait for **CI** to pass on `main`.
 2. Select **Actions → Release → Run workflow** on `main`. Enter a stable
-   version such as `0.1.0` without a leading `v`. You can use the current
+   version such as `0.0.1` without a leading `v`. You can use the current
    version if it has no tag yet.
 3. **Release** pushes the version commit, if needed, and the matching tag
    together. The tag starts **Publish**, which runs **Release build** only
@@ -141,5 +148,5 @@ Run the same command for `manifest.json` and `styles.css`.
 ```sh
 gh attestation verify main.js --repo mono0x/obsidian-migemo \
   --signer-workflow mono0x/obsidian-migemo/.github/workflows/release-build.yml \
-  --source-ref refs/tags/0.1.0
+  --source-ref refs/tags/0.0.1
 ```

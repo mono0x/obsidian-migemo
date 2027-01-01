@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Stable version without the v prefix (e.g. 0.1.0)
+        description: Stable version without the v prefix (e.g. 0.0.1)
         required: true
         type: string
 
@@ -42,7 +42,7 @@ jobs:
         run: |
           number='(0|[1-9][0-9]*)'
           if [[ ! "$VERSION" =~ ^${number}[.]${number}[.]$number$ ]]; then
-            echo 'Expected a stable version such as 0.1.0' >&2
+            echo 'Expected a stable version such as 0.0.1' >&2
             exit 1
           fi
           tag="$VERSION"
