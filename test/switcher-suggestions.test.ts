@@ -44,6 +44,26 @@ void test('full path highlights cross the separator and include visible extensio
 	assert.deepEqual(getSwitcherSuggestions(entries, '.md', null, 10)[0]?.nameMatches, []);
 });
 
+void test('romaji hyphens match and highlight long vowel marks in switcher suggestions', async () => {
+	const migemo = new Migemo();
+	try {
+		const dictionary = await migemo.load();
+		assert.ok(dictionary);
+		const name = '週末のレーシング';
+		const entries = [entry(name, `Notes/${name}.md`), entry('散歩', 'Notes/散歩.md')];
+		for (const [input, highlighted] of [['-', 'ー'], ['re-singu', 'レーシング']] as const) {
+			assert.deepEqual(
+				getSwitcherSuggestions(entries, input, dictionary, 10).map(({ name, nameMatches }) =>
+					[name, nameMatches.map(([start, end]) => name.slice(start, end))],
+				),
+				[[name, [highlighted]]],
+			);
+		}
+	} finally {
+		migemo.dispose();
+	}
+});
+
 void test('Migemo highlights only ranked suggestions within the limit and frees each query', async (context) => {
 	const migemo = new Migemo();
 	try {

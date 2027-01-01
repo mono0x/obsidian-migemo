@@ -1,7 +1,8 @@
 # Migemo for Obsidian
 
 Migemo expands romaji into Japanese spellings, including hiragana, katakana, and
-dictionary entries. For example, `kensaku` can find `検索`.
+dictionary entries. For example, `kensaku` can find `検索`. Use `-` within or at
+the end of a romaji term for the long vowel mark `ー`, as in `ko-hi-` for `コーヒー`.
 
 ## Quick switcher
 
@@ -11,10 +12,11 @@ Cmd+O on macOS or Ctrl+O on other platforms, assign that shortcut under
 quick switcher** command.
 
 With an empty query, the switcher shows recently opened files. Type romaji or
-Japanese to search basenames, aliases, and vault-relative paths. Every
-space-separated term must match somewhere in the same file. Basename matches
-rank ahead of alias and path matches, with exact matches ahead of prefixes,
-substrings, and Migemo matches within each field. Recent files win ties.
+Japanese to search basenames, aliases, and vault-relative paths. A standalone
+`-` can find `ー`. Every space-separated term must match somewhere in the same
+file. Basename matches rank ahead of alias and path matches, with exact matches
+ahead of prefixes, substrings, and Migemo matches within each field. Recent
+files win ties.
 Press **Enter** to open the selection or **Cmd/Ctrl+Enter** to open it in a new tab.
 
 ## Content search
@@ -25,12 +27,13 @@ combined with AND. The field keeps your typed query while Obsidian runs the
 expanded regular expressions and displays its usual results, context, and
 sorting. Select **M** again to run the original query.
 
-Search operators, quoted phrases, explicit `/regex/`, and other queries with
-special syntax go to Obsidian as typed. Single-character terms skip Migemo
-expansion to keep broad searches responsive. Obsidian's native search runs these
-regular expressions without the Unicode flag. Migemo emits characters outside
-the Basic Multilingual Plane as full-character alternatives to preserve those
-matches. Migemo pauses during IME composition.
+Search operators such as `-draft`, quoted phrases, explicit `/regex/`, and other
+queries with special syntax go to Obsidian as typed. Single-character terms,
+including a standalone `-`, skip Migemo expansion to keep broad searches
+responsive. Obsidian's native search runs these regular expressions without the
+Unicode flag. Migemo emits characters outside the Basic Multilingual Plane as
+full-character alternatives to preserve those matches. Migemo pauses during IME
+composition.
 
 The Search integration uses Obsidian's Search view and its input layout. It was
 developed against Obsidian 1.12.7. The **M** toggle is disabled in Search views

@@ -7,7 +7,8 @@ interface RegexDictionary {
 export function expandSearchQuery(raw: string, dictionary: RegexDictionary): string {
 	const terms = raw.trim().split(/\s+/u);
 	if (!terms.every((term) =>
-		/^[\p{L}\p{M}\p{N}_]+$/u.test(term) && !/^(?:AND|OR|NOT|TRUE|FALSE|EMPTY)$/u.test(term),
+		!term.startsWith('-') && /^[\p{L}\p{M}\p{N}_-]+$/u.test(term) &&
+		!/^(?:AND|OR|NOT|TRUE|FALSE|EMPTY)$/u.test(term),
 	)) return raw;
 
 	let expanded = false;

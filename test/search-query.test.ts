@@ -26,11 +26,25 @@ void test('plain terms become separate native regex clauses with the real dictio
 void test('native operators, punctuation, explicit regex and short searches pass through intact', () => {
 	const dictionary = { query: () => assert.fail('The dictionary should not be queried') };
 	for (const raw of [
-		'', '  ', 'a', 'あ  b', '  kensaku path:notes', 'kensaku -draft', 'kensaku OR nihon',
+		'', '  ', 'a', 'あ  b', '-', '-draft', 'ko-hi- -draft', 'ko-hi- -',
+		'  kensaku path:notes', 'kensaku -draft', 'kensaku OR nihon',
 		'kensaku AND nihon', 'kensaku TRUE', 'file:(kensaku OR nihon)', 'kensaku [status:open]',
 		'kensaku #todo', 'kensaku "exact phrase"', 'kensaku /a\\/b/', '/kensaku/i', '/opening',
 		'notes/kensaku', 'kensaku w/nihon',
 	]) assert.equal(expandSearchQuery(raw, dictionary), raw, raw);
+});
+
+void test('hyphens inside and at the end of romaji terms match long vowel marks', async () => {
+	const migemo = new Migemo();
+	try {
+		const dictionary = await migemo.load();
+		assert.ok(dictionary);
+		const literal = expandSearchQuery('ko-hi-', dictionary);
+		assert.match(literal, /^\/.+\/$/u);
+		assert.match('コーヒー', new RegExp(literal.slice(1, -1)));
+	} finally {
+		migemo.dispose();
+	}
 });
 
 void test('generated slash delimiters are escaped and single characters stay literal', () => {
