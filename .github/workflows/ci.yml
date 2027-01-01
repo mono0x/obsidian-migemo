@@ -12,6 +12,7 @@ concurrency:
 
 permissions:
   contents: read
+  id-token: write # setup-takumi-guard-npm authenticates with OIDC
 
 defaults:
   run:
@@ -28,6 +29,14 @@ jobs:
       - uses: jdx/mise-action@v5.6.2
         with:
           version: '2026.12.15'
+      - uses: flatt-security/setup-takumi-guard-npm@v1.4.0
+        with:
+          # Use blocking-only mode for PRs without OIDC access.
+          bot-id: >-
+            ${{ (github.event_name != 'pull_request' ||
+                (github.event.pull_request.head.repo.full_name == github.repository &&
+                 github.actor != 'dependabot[bot]')) &&
+                'BT01KVR5JDMX8XDPK0WMZT69JF1P' || '' }}
       - run: pnpm install --frozen-lockfile
       - run: hk check --all
       - run: pnpm test

@@ -18,6 +18,7 @@ jobs:
   check:
     permissions:
       contents: read
+      id-token: write # setup-takumi-guard-npm authenticates with OIDC
     uses: ./.github/workflows/ci.yml
 
   build:
