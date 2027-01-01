@@ -5,7 +5,55 @@ import { Migemo } from '../src/migemo';
 import { registerGlobalSearch } from '../src/search-integration';
 import { SearchPreference } from '../src/search-preference';
 
-function setup(enabled = true) {
+class SearchInfo {
+	notify: (() => void) | undefined;
+	records: { previousSibling: null | object; removedNodes: object[] }[] = [];
+	attached = true;
+	empty = false;
+
+	render(empty = false) {
+		const wasEmpty = this.empty;
+		this.empty = empty;
+		if (this.notify && !(empty && wasEmpty)) {
+			this.records.push({ previousSibling: null, removedNodes: wasEmpty ? [] : [{}] });
+			queueMicrotask(() => this.notify?.());
+		}
+	}
+
+	append() {
+		this.records.push({ previousSibling: {}, removedNodes: [] });
+		this.notify?.();
+	}
+}
+
+class TestObserver {
+	private target?: SearchInfo;
+
+	constructor(private readonly callback: (records: SearchInfo['records']) => void) {}
+
+	observe(target: SearchInfo, options: MutationObserverInit) {
+		assert.deepEqual(options, { childList: true });
+		this.target = target;
+		target.notify = () => {
+			const records = this.takeRecords();
+			if (records.length) this.callback(records);
+		};
+	}
+
+	takeRecords() {
+		return this.target?.records.splice(0) ?? [];
+	}
+
+	disconnect() {
+		this.takeRecords();
+		if (this.target) this.target.notify = undefined;
+		this.target = undefined;
+	}
+}
+
+Object.assign(globalThis, { MutationObserver: TestObserver });
+
+function setup(enabled = true, hasInfo = true) {
 	const migemo = new Migemo();
 	const saves: unknown[] = [];
 	const preference = new SearchPreference(
@@ -41,22 +89,33 @@ function setup(enabled = true) {
 				if (handle === id) timer = undefined;
 			},
 		},
-		trigger() {},
+		trigger() {
+			replays.push(input.value);
+		},
 	});
 	let competing = false;
 	const writes: ViewState[] = [];
+	const info = new SearchInfo();
+	const startSearch = () => info.render(!input.value.trim());
+	const replays: string[] = [];
 	const leaf = {
 		view: {
 			containerEl: {
-				contains: () => true,
-				querySelector: (selector: string) => (selector.startsWith('.') ? input : competing),
+				contains: (element: unknown) =>
+					element === input || (element === info && info.attached),
+				querySelector: (selector: string) => {
+					if (selector === '.search-info-container') return hasInfo ? info : null;
+					return selector.startsWith('.') ? input : competing;
+				},
 			},
-			startSearch() {},
+			startSearch,
 		},
 		getViewState: () => ({ type: 'search' }),
 		setViewState: async (state: ViewState) => {
+			await Promise.resolve();
 			writes.push(state);
 			input.value = String(state.state?.query);
+			leaf.view.startSearch();
 		},
 	};
 	let registrations = 0;
@@ -89,7 +148,12 @@ function setup(enabled = true) {
 	} as unknown as Plugin;
 	return {
 		migemo,
+		info,
+		view: leaf.view,
+		startSearch,
+		hasTimer: () => Boolean(timer),
 		writes,
+		replays,
 		saves,
 		input,
 		button,
@@ -109,6 +173,7 @@ function setup(enabled = true) {
 			const { run } = timer;
 			timer = undefined;
 			run();
+			await Promise.resolve();
 			await Promise.resolve();
 		},
 		close: () => {
@@ -183,4 +248,118 @@ void test('unloading during settings load prevents workspace registrations', asy
 	ui.close();
 	await started;
 	assert.equal(ui.registrations(), 0);
+});
+
+void test('only enabled searches observe restarts and leave other plugins intact', async () => {
+	const ui = setup(false);
+	const otherSearch = () => ui.startSearch();
+	ui.view.startSearch = otherSearch;
+	await ui.start();
+	assert.equal(ui.view.startSearch, otherSearch);
+	assert.equal(ui.info.notify, undefined);
+	await ui.click();
+	assert.ok(ui.info.notify);
+	assert.equal(ui.view.startSearch, otherSearch);
+	await ui.click();
+	assert.equal(ui.info.notify, undefined);
+	await ui.click();
+	ui.view.startSearch = ui.startSearch;
+	ui.close();
+	assert.equal(ui.info.notify, undefined);
+	assert.equal(ui.view.startSearch, ui.startSearch);
+});
+
+void test('native restarts reapply the query without observing our own writes as restarts', async (t) => {
+	const ui = setup();
+	t.after(ui.close);
+	await ui.migemo.load();
+	await ui.start();
+	await ui.runTimer(120);
+	assert.equal(ui.hasTimer(), false);
+	ui.view.startSearch();
+	await Promise.resolve();
+	await ui.runTimer(120);
+	assert.equal(ui.writes.length, 2);
+	assert.equal(ui.writes[1]?.state?.query, ui.writes[0]?.state?.query);
+	assert.equal(ui.hasTimer(), false);
+	ui.input.value = 'tag:#example';
+	ui.view.startSearch();
+	ui.input.dispatchEvent(new Event('focus'));
+	await ui.runTimer(120);
+	assert.equal(ui.pressed(), 'true');
+	assert.equal(ui.writes.length, 2);
+});
+
+void test('an unknown Search layout leaves the native view untouched', async (t) => {
+	const ui = setup(true, false);
+	t.after(ui.close);
+	await ui.start();
+	assert.equal(ui.hasTimer(), false);
+	assert.equal(ui.view.startSearch, ui.startSearch);
+	assert.equal(ui.info.notify, undefined);
+	await ui.click();
+	assert.deepEqual(ui.saves, []);
+});
+
+void test('decorations and repeated delayed renders cannot start a search loop', async (t) => {
+	const ui = setup();
+	t.after(ui.close);
+	await ui.migemo.load();
+	await ui.start();
+	await ui.runTimer(120);
+	ui.info.append();
+	assert.equal(ui.hasTimer(), false);
+	ui.view.startSearch();
+	await Promise.resolve();
+	await ui.runTimer(120);
+	ui.view.startSearch();
+	await Promise.resolve();
+	assert.equal(ui.hasTimer(), false);
+	ui.input.dispatchEvent(new Event('focus'));
+	ui.view.startSearch();
+	await Promise.resolve();
+	await ui.runTimer(120);
+	assert.equal(ui.writes.length, 3);
+});
+
+void test('clearing whitespace with an empty explanation keeps Migemo enabled', async (t) => {
+	const ui = setup();
+	t.after(ui.close);
+	ui.input.value = '  ';
+	ui.info.render(true);
+	await ui.start();
+	ui.input.value = '';
+	ui.view.startSearch();
+	ui.input.dispatchEvent(new Event('focus'));
+	assert.equal(ui.pressed(), 'true');
+	assert.deepEqual(ui.saves, []);
+});
+
+void test('replacing the explanation still lets the original input restore native search', async (t) => {
+	const ui = setup();
+	t.after(ui.close);
+	await ui.migemo.load();
+	await ui.start();
+	await ui.runTimer(120);
+	ui.info.attached = false;
+	ui.info.render();
+	await Promise.resolve();
+	assert.equal(ui.hasTimer(), false);
+	await ui.click();
+	await ui.runTimer(0);
+	assert.deepEqual(ui.replays, ['nihon']);
+	assert.equal(ui.pressed(), 'false');
+});
+
+void test('native redraws during IME composition do not replace the applied query', async () => {
+	const ui = setup();
+	await ui.migemo.load();
+	await ui.start();
+	await ui.runTimer(120);
+	ui.input.dispatchEvent(new Event('compositionstart'));
+	ui.info.render();
+	await Promise.resolve();
+	await ui.click();
+	ui.close();
+	assert.deepEqual(ui.replays, ['nihon']);
 });

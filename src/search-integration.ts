@@ -6,14 +6,6 @@ import { SearchSession } from './search-session';
 const inputSelector = '.global-search-input-container > input';
 const competingControls = '[data-advanced-search-controls]';
 
-interface NativeSearchView extends View {
-	startSearch(): void;
-}
-
-function isNativeSearchView(view: View): view is NativeSearchView {
-	return 'startSearch' in view && typeof view.startSearch === 'function';
-}
-
 export async function registerGlobalSearch(
 	plugin: Plugin,
 	migemo: Migemo,
@@ -43,13 +35,15 @@ export async function registerGlobalSearch(
 		for (const leaf of leaves) {
 			if (controls.has(leaf)) continue;
 			const view = leaf.view;
-			if (!isNativeSearchView(view)) continue;
 			const input = view.containerEl.querySelector<HTMLInputElement>(inputSelector);
 			const row = input?.closest<HTMLElement>('.search-row');
-			if (input && row)
+			const info = view.containerEl.querySelector<HTMLElement>('.search-info-container');
+			if (input && row && info)
 				controls.set(
 					leaf,
-					plugin.addChild(new SearchControl(leaf, view, input, row, migemo, preference)),
+					plugin.addChild(
+						new SearchControl(leaf, view, input, row, info, migemo, preference),
+					),
 				);
 		}
 	};
@@ -62,12 +56,14 @@ export async function registerGlobalSearch(
 class SearchControl extends Component {
 	private readonly button: HTMLButtonElement;
 	private readonly session: SearchSession;
+	private readonly observer: MutationObserver;
 
 	constructor(
 		private readonly leaf: WorkspaceLeaf,
-		private readonly view: NativeSearchView,
+		private readonly view: View,
 		private readonly input: HTMLInputElement,
 		row: HTMLElement,
+		private readonly info: HTMLElement,
 		migemo: Migemo,
 		private readonly preference: SearchPreference,
 	) {
@@ -82,12 +78,14 @@ class SearchControl extends Component {
 				title: 'Migemo search',
 			},
 		});
+		// Search rebuilds its explanation even when the query text stays the same.
+		this.observer = new MutationObserver((records) => this.searchInfoChanged(records));
 		this.session = new SearchSession(
 			leaf,
 			input,
 			input.win,
 			migemo,
-			() => this.isCurrent(),
+			() => this.hasCurrentInput(),
 			() => input.trigger('input'),
 			() => this.updateButton(),
 			() => this.updateAvailability(),
@@ -95,11 +93,24 @@ class SearchControl extends Component {
 	}
 
 	isCurrent(): boolean {
+		return this.hasCurrentInput() && this.view.containerEl.contains(this.info);
+	}
+
+	private hasCurrentInput(): boolean {
 		return this.leaf.view === this.view && this.view.containerEl.contains(this.input);
+	}
+
+	private searchInfoChanged(records: MutationRecord[]): void {
+		if (!records.length || !this.isCurrent()) return;
+		const rebuilt = records.some(
+			(record) => !record.previousSibling && record.removedNodes.length > 0,
+		);
+		this.session.nativeSearchStarted(rebuilt);
 	}
 
 	checkSearch(): void {
 		if (!this.isCurrent()) return;
+		this.searchInfoChanged(this.observer.takeRecords());
 		this.session.checkForExternalQuery();
 		this.updateAvailability();
 	}
@@ -113,7 +124,13 @@ class SearchControl extends Component {
 			this.session.toggle();
 			void this.preference.save(this.session.enabled);
 		});
-		this.registerDomEvent(this.input, 'focus', () => this.checkSearch());
+		this.registerDomEvent(this.input, 'focus', () => {
+			this.session.allowRestart();
+			this.checkSearch();
+		});
+		this.registerDomEvent(this.input, 'keydown', (event) => {
+			if (event.key === 'Enter') this.session.allowRestart();
+		});
 		this.registerDomEvent(this.input, 'input', (event) => {
 			if (this.session.enabled) this.updateAvailability();
 			this.session.inputChanged('isComposing' in event && event.isComposing === true);
@@ -122,31 +139,13 @@ class SearchControl extends Component {
 			this.session.compositionStart(),
 		);
 		this.registerDomEvent(this.input, 'compositionend', () => this.session.compositionEnd());
-		this.observeSearchRestarts();
 		if (this.preference.enabled && !this.button.disabled) this.session.toggle();
 	}
 
 	onunload(): void {
+		this.observer.disconnect();
 		this.session.dispose();
 		this.button.remove();
-	}
-
-	private observeSearchRestarts(): void {
-		const { view, session } = this;
-		const ownMethod = Object.getOwnPropertyDescriptor(view, 'startSearch');
-		const startSearch = view.startSearch.bind(view);
-		// Reopening Search and changing its options can restart the native query
-		// without firing an input event or changing the text in the field.
-		function observed(): void {
-			session.nativeSearchStarted();
-			startSearch();
-		}
-		view.startSearch = observed;
-		this.register(() => {
-			if (view.startSearch !== observed) return;
-			if (ownMethod) Object.defineProperty(view, 'startSearch', ownMethod);
-			else Reflect.deleteProperty(view, 'startSearch');
-		});
 	}
 
 	private updateAvailability(): void {
@@ -159,6 +158,8 @@ class SearchControl extends Component {
 
 	private updateButton(): void {
 		const { enabled, loadFailed } = this.session;
+		if (enabled) this.observer.observe(this.info, { childList: true });
+		else this.observer.disconnect();
 		this.button.setAttribute('aria-pressed', String(enabled));
 		this.button.toggleClass('is-active', enabled);
 		this.button.title = this.button.disabled

@@ -17,6 +17,8 @@ export class SearchSession {
 	private composing = false;
 	private disposed = false;
 	private timer: number | undefined;
+	private appliedCase = false;
+	private restarted = false;
 	private selection: Selection | undefined;
 
 	constructor(
@@ -37,6 +39,7 @@ export class SearchSession {
 		}
 		if (this.applied === undefined) this.applied = this.raw = this.input.value;
 		this.loadFailed = false;
+		this.allowRestart();
 		this.enabled = true;
 		this.updateButton();
 		this.schedule();
@@ -70,16 +73,31 @@ export class SearchSession {
 
 	inputChanged(isComposing: boolean): void {
 		if (this.applied === undefined || this.composing || isComposing) return;
+		this.allowRestart();
 		this.applied = this.raw = this.input.value;
 		this.captureSelection();
 		this.schedule();
 	}
 
-	nativeSearchStarted(): void {
-		if (this.applied === undefined) return;
-		this.applied = this.input.value;
-		if (this.applied === this.pending || this.composing || this.disposed) return;
-		this.raw = this.applied;
+	allowRestart(): void {
+		this.restarted = false;
+	}
+
+	nativeSearchStarted(rebuilt = true): void {
+		if (!this.enabled || this.composing) return;
+		const { value } = this.input;
+		if (this.pending !== undefined && (value === this.pending || value === this.raw)) return;
+		if (value !== this.raw) {
+			this.allowRestart();
+		} else {
+			if (!rebuilt || this.applied === value) return;
+			const matchingCase = this.leaf.getViewState().state?.matchingCase === true;
+			// A delayed redraw can follow every write. Reapply an unchanged search only once.
+			const unchanged = matchingCase === this.appliedCase;
+			if (unchanged && this.restarted) return;
+			this.restarted = unchanged;
+		}
+		this.applied = this.raw = value;
 		this.schedule();
 	}
 
@@ -87,6 +105,10 @@ export class SearchSession {
 		if (this.applied === undefined || this.composing) return false;
 		const { value } = this.input;
 		if (value === this.raw || value === this.pending) return false;
+		if (this.enabled && value === '') {
+			this.inputChanged(false);
+			return false;
+		}
 		this.release();
 		return true;
 	}
@@ -137,6 +159,7 @@ export class SearchSession {
 
 		const state = this.leaf.getViewState();
 		if (state.type !== 'search') return;
+		this.appliedCase = state.state?.matchingCase === true;
 		this.captureSelection();
 		this.pending = target;
 		try {

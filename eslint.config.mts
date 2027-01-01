@@ -32,6 +32,9 @@ export default defineConfig(
 	...obsidianmd.configs.recommended,
 	{
 		files: ['test/**/*.ts'],
-		rules: { 'obsidianmd/no-nodejs-modules': 'off' },
+		rules: {
+			'obsidianmd/no-nodejs-modules': 'off',
+			'obsidianmd/no-global-this': 'off',
+		},
 	},
 );

@@ -39,9 +39,12 @@ Unicode flag. Migemo emits characters outside the Basic Multilingual Plane as
 full-character alternatives to preserve those matches. Migemo pauses during IME
 composition.
 
-The Search integration uses Obsidian's Search view and its input layout. It was
-developed against Obsidian 1.12.7. The **M** toggle is disabled in Search views
-with Advanced search controls.
+Content search depends on the built-in Search tab's internal DOM structure and
+the `query` field in its view state. While **M** is on, Migemo watches the
+search explanation for changes so it can reapply the query when you change
+options such as **Match case**. Obsidian updates may break this integration.
+If Migemo cannot find the expected controls, it leaves the Search tab unchanged.
+The **M** toggle is disabled in Search views with Advanced search controls.
 [Advanced search integration](https://github.com/clingfei/advanced-search/blob/49d3835674f348300c353c98ad7c2c465e11084e/src/search/search-view-integration.ts)
 
 ## Install
