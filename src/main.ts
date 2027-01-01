@@ -1,5 +1,6 @@
 import { Notice, Plugin } from 'obsidian';
 import { Migemo } from './migemo';
+import { registerGlobalSearch } from './search-integration';
 import { MigemoSwitcher } from './switcher';
 
 export default class MigemoPlugin extends Plugin {
@@ -16,5 +17,6 @@ export default class MigemoPlugin extends Plugin {
 			name: 'Open quick switcher',
 			callback: () => switcher.show(),
 		});
+		registerGlobalSearch(this, migemo);
 	}
 }

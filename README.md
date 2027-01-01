@@ -17,6 +17,32 @@ rank ahead of alias and path matches, with exact matches ahead of prefixes,
 substrings, and Migemo matches within each field. Recent files win ties.
 Press **Enter** to open the selection or **Cmd/Ctrl+Enter** to open it in a new tab.
 
+## Content search
+
+Enable Obsidian's **Search** core plugin and open its Search tab. Select **M** next
+to the search field, then type a query such as `nihon kensaku`. The terms are
+combined with AND. The field keeps your typed query while Obsidian runs the
+expanded regular expressions and displays its usual results, context, and
+sorting. Select **M** again to run the original query.
+
+Search operators, quoted phrases, explicit `/regex/`, and other queries with
+special syntax go to Obsidian as typed. Single-character terms skip Migemo
+expansion to keep broad searches responsive. Obsidian's native search runs these
+regular expressions without the Unicode flag. Terms whose expansions contain
+characters outside the Basic Multilingual Plane stay literal to avoid partial
+surrogate matches. Migemo pauses during IME composition.
+
+The Search integration uses Obsidian's Search view and its input layout. It was
+developed against Obsidian 1.12.7. The **M** toggle is disabled in Search views
+with Advanced search controls.
+[Advanced search integration](https://github.com/clingfei/advanced-search/blob/49d3835674f348300c353c98ad7c2c465e11084e/src/search/search-view-integration.ts)
+
+## Install
+
+Copy `main.js`, `manifest.json`, and `styles.css` into
+`<vault>/.obsidian/plugins/migemo/`. Reload Obsidian and enable **Migemo** under
+**Settings → Community plugins**. Search runs locally with the bundled dictionary.
+
 ## Build from a clean checkout
 
 Use Node.js 22 or 24, npm, and a shell with `curl`, `tar`, and `shasum`.
