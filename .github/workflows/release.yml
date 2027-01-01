@@ -1,50 +1,112 @@
-name: Release Obsidian plugin
-
+name: Release
 on:
-    push:
-        tags:
-            - '*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable version without the v prefix (e.g. 0.1.0)
+        required: true
+        type: string
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
-    build:
-        runs-on: ubuntu-26.04
-        timeout-minutes: 15
-        permissions:
-            contents: write
-            id-token: write
-            attestations: write
-        steps:
-            - uses: actions/checkout@v7.0.1
-              with:
-                  persist-credentials: false
-            - uses: jdx/mise-action@v5.6.2
-              with:
-                  version: '2026.12.15'
+  prepare:
+    name: prepare
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    if: ${{ github.ref == 'refs/heads/main' }}
+    permissions:
+      actions: read # check the CI run of the release commit
+      contents: read
+    outputs:
+      tag: ${{ steps.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare release
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          number='(0|[1-9][0-9]*)'
+          if [[ ! "$VERSION" =~ ^${number}[.]${number}[.]$number$ ]]; then
+            echo 'Expected a stable version such as 0.1.0' >&2
+            exit 1
+          fi
+          tag="$VERSION"
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            echo "$tag already exists" >&2
+            exit 1
+          fi
+          current=$(jq -er '.version' package.json)
+          if ! printf '%s\n' "$current" "$VERSION" | sort -V -C; then
+            echo "Version must be at least $current" >&2
+            exit 1
+          fi
+          if test "$(git rev-parse HEAD)" != "$GITHUB_SHA"; then
+            echo 'main has advanced; start a new release workflow' >&2
+            exit 1
+          fi
+          conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=main&event=push&per_page=1" \
+            --jq '.workflow_runs[0].conclusion')
+          if test "$conclusion" != success; then
+            echo 'The latest push CI run for this commit must succeed first' >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-            - name: Build plugin
-              run: |
-                  pnpm install --frozen-lockfile
-                  pnpm run build
-
-            - name: Check for optional styles
-              id: styles
-              run: |
-                  [ -f styles.css ] && echo "exists=true" >> "$GITHUB_OUTPUT" || echo "exists=false" >> "$GITHUB_OUTPUT"
-
-            - name: Attest build provenance
-              uses: actions/attest@v4.2.2
-              with:
-                  subject-path: |
-                      main.js
-                      ${{ steps.styles.outputs.exists == 'true' && 'styles.css' || '' }}
-
-            - name: Create release
-              env:
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-              run: |
-                  tag="${GITHUB_REF#refs/tags/}"
-
-                  gh release create "$tag" \
-                    --title="$tag" \
-                    --draft \
-                    main.js manifest.json ${{ steps.styles.outputs.exists == 'true' && 'styles.css' || '' }}
+  push:
+    name: push
+    needs: prepare
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: jdx/mise-action@v5.6.2
+        with:
+          version: '2026.12.15'
+          cache: false
+      - name: Prepare version commit and tag
+        env:
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          if [[ "$RELEASE_TAG" != "$(jq -r .version package.json)" ]]; then
+            pnpm version "$RELEASE_TAG" --no-git-tag-version
+            git config user.name 'github-actions[bot]'
+            git config user.email 'github-actions[bot]@users.noreply.github.com'
+            git commit -m "Bump version to $RELEASE_TAG" -- package.json manifest.json versions.json
+          fi
+          ./scripts/check-release-version.sh "$RELEASE_TAG"
+          git tag "$RELEASE_TAG"
+      - name: Create release App token
+        id: app-token
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Push release
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push --atomic origin HEAD:refs/heads/main "refs/tags/$RELEASE_TAG"

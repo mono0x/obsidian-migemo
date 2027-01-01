@@ -92,9 +92,9 @@ pnpm run build
 
 ## Versioning & releases
 
-- Bump `version` in `manifest.json` (SemVer) and update `versions.json` to map plugin version → minimum app version.
-- Create a GitHub release whose tag exactly matches `manifest.json`'s `version`. Do not use a leading `v`.
-- Attach `manifest.json`, `main.js`, and `styles.css` (if present) to the release as individual assets.
+- Run the **Release** workflow on `main` after CI passes. Enter a stable version without a leading `v`.
+- The workflow updates `package.json`, `manifest.json`, and `versions.json` when needed and pushes the matching tag.
+- Review the draft created by **Publish** before publishing it. Keep `main.js`, `manifest.json`, and `styles.css` as individual assets.
 - After the initial release, follow the process to add/update your plugin in the community catalog as required.
 
 ## Security, privacy, and compliance
