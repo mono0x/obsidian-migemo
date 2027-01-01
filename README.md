@@ -69,12 +69,14 @@ notices.
 
 ### Deploy to a local vault
 
-Enable the [Obsidian CLI](https://help.obsidian.md/cli) and make `obsidian`
-available on your `PATH`. Run `npm run deploy` to build and copy `main.js`,
-`manifest.json`, and `styles.css` into the CLI's default vault under
+Keep Obsidian running with the [Obsidian CLI](https://help.obsidian.md/cli)
+enabled and `obsidian` available on your `PATH`. Run `npm run deploy` to build
+and copy `main.js`, `manifest.json`, and `styles.css` into
 `.obsidian/plugins/migemo/`. The vault must already have a `.obsidian` directory.
 
-Select a specific vault by name or ID with `OBSIDIAN_VAULT`.
+By default, the CLI uses the vault that contains the working directory or, if
+the directory is outside a vault, the most recently focused vault. Select a
+specific vault by name or ID with `OBSIDIAN_VAULT`.
 
 ```sh
 OBSIDIAN_VAULT=Notes npm run deploy

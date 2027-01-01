@@ -23,12 +23,21 @@ if [ -z "$vault_path" ] || [ ! -d "$vault_path/.obsidian" ]; then
 fi
 
 plugin_dir=$vault_path/.obsidian/plugins/migemo
+printf 'Copying Migemo to %s\n' "$plugin_dir"
 mkdir -p "$plugin_dir"
 cp main.js manifest.json styles.css "$plugin_dir/"
 
 enabled=$(obsidian "vault=$vault" plugins:enabled)
+if printf '%s\n' "$enabled" | grep -q '^Error:'; then
+	printf '%s\n' "$enabled" >&2
+	exit 1
+fi
 if printf '%s\n' "$enabled" | grep -Fxq migemo; then
-	obsidian "vault=$vault" plugin:reload id=migemo
+	if ! reload=$(obsidian "vault=$vault" plugin:reload id=migemo) || [ "$reload" != 'Reloaded: migemo' ]; then
+		printf '%s\n' 'Obsidian CLI did not confirm that Migemo reloaded.' "$reload" >&2
+		exit 1
+	fi
+	printf '%s\n' "$reload"
 else
 	echo 'Enable Migemo manually in Settings → Community plugins.'
 fi
