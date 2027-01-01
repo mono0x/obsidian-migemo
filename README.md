@@ -51,12 +51,13 @@ dictionary fails to load, enable **M** again or reopen the quick switcher to ret
 ## Build from a clean checkout
 
 Use [mise](https://mise.jdx.dev/) to install the hk, Node.js, and pnpm versions in
-`mise.toml`. The build also requires `curl`, `tar`, and `shasum`.
+`mise.toml`. Activate mise in your shell to use the pinned tools.
+The build also requires `curl`, `tar`, and `shasum`.
 
 ```sh
 mise install hk node pnpm
 pnpm install --frozen-lockfile
-pnpm run check
+hk check --all
 pnpm test
 pnpm run build
 ```
@@ -74,10 +75,11 @@ notices.
 
 ### Check and format
 
-Run `pnpm run check` to check formatting, lint the code, and run TypeScript
+Run `hk check --all` to check formatting, lint the code, and run TypeScript
 type checking through hk. The build only bundles the plugin.
-Use `pnpm run format` for oxfmt alone or `pnpm run fix` to apply ESLint fixes
-and format the result. Neither command stages changes.
+Use `hk fix --all --step oxfmt --no-stage` for oxfmt alone or
+`hk fix --all --no-stage` to apply ESLint fixes and format the result.
+Neither command stages changes.
 
 To run hk on staged files at commit time, run `hk install --mise` once
 unless you already have global hk hooks.

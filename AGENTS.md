@@ -34,8 +34,8 @@ pnpm run build
 ## Checks and formatting
 
 - ESLint is preconfigured with `eslint-plugin-obsidianmd` for Obsidian-specific rules.
-- Run `pnpm run check` for oxfmt, ESLint, and tsc through hk. The build only bundles the plugin.
-- Run `pnpm run format` for oxfmt or `pnpm run fix` for ESLint fixes and formatting.
+- Run `hk check --all` for oxfmt, ESLint, and tsc through hk. The build only bundles the plugin.
+- Run `hk fix --all --step oxfmt --no-stage` for oxfmt or `hk fix --all --no-stage` for ESLint fixes and formatting.
 - CI runs these checks, tests, and the production build on pull requests and pushes to `main`.
 
 ## File & folder conventions

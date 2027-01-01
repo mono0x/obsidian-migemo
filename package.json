@@ -13,10 +13,7 @@
 		"deploy": "pnpm run build && sh scripts/deploy.sh",
 		"pretest": "pnpm run assets",
 		"test": "node scripts/test.mjs",
-		"version": "node version-bump.mjs && git add manifest.json versions.json",
-		"check": "hk check --all",
-		"fix": "hk fix --all --no-stage",
-		"format": "hk fix --all --step oxfmt --no-stage"
+		"version": "node version-bump.mjs && git add manifest.json versions.json"
 	},
 	"keywords": [],
 	"license": "MIT",
