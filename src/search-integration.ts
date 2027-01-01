@@ -1,9 +1,17 @@
-import { Component, type Plugin, type WorkspaceLeaf } from 'obsidian';
+import { Component, type Plugin, type View, type WorkspaceLeaf } from 'obsidian';
 import type { Migemo } from './migemo';
 import { SearchSession } from './search-session';
 
 const inputSelector = '.global-search-input-container > input';
 const competingControls = '[data-advanced-search-controls]';
+
+interface NativeSearchView extends View {
+	startSearch(): void;
+}
+
+function isNativeSearchView(view: View): view is NativeSearchView {
+	return 'startSearch' in view && typeof view.startSearch === 'function';
+}
 
 export function registerGlobalSearch(plugin: Plugin, migemo: Migemo): void {
 	const { workspace } = plugin.app;
@@ -23,9 +31,11 @@ export function registerGlobalSearch(plugin: Plugin, migemo: Migemo): void {
 		}
 		for (const leaf of leaves) {
 			if (controls.has(leaf)) continue;
-			const input = leaf.view.containerEl.querySelector<HTMLInputElement>(inputSelector);
+			const view = leaf.view;
+			if (!isNativeSearchView(view)) continue;
+			const input = view.containerEl.querySelector<HTMLInputElement>(inputSelector);
 			const row = input?.closest<HTMLElement>('.search-row');
-			if (input && row) controls.set(leaf, plugin.addChild(new SearchControl(leaf, input, row, migemo)));
+			if (input && row) controls.set(leaf, plugin.addChild(new SearchControl(leaf, view, input, row, migemo)));
 		}
 	};
 
@@ -39,12 +49,12 @@ export function registerGlobalSearch(plugin: Plugin, migemo: Migemo): void {
 }
 
 class SearchControl extends Component {
-	private readonly view = this.leaf.view;
 	private readonly button: HTMLButtonElement;
 	private readonly session: SearchSession;
 
 	constructor(
 		private readonly leaf: WorkspaceLeaf,
+		private readonly view: NativeSearchView,
 		private readonly input: HTMLInputElement,
 		row: HTMLElement,
 		migemo: Migemo,
@@ -87,25 +97,35 @@ class SearchControl extends Component {
 		});
 		this.registerDomEvent(this.input, 'focus', () => this.checkSearch());
 		this.registerDomEvent(this.input, 'input', (event) => {
-			this.updateAvailability();
-			const isComposing = 'isComposing' in event && event.isComposing === true;
-			if (this.session.handleInput(isComposing, event.isTrusted)) event.stopImmediatePropagation();
-		}, { capture: true });
+			if (this.session.enabled) this.updateAvailability();
+			this.session.inputChanged('isComposing' in event && event.isComposing === true);
+		});
 		this.registerDomEvent(this.input, 'compositionstart', () => this.session.compositionStart());
 		this.registerDomEvent(this.input, 'compositionend', () => this.session.compositionEnd());
-		this.registerDomEvent(this.input, 'keypress', (event) => {
-			if (!event.isComposing && event.key === 'Enter') this.session.nativeSearchRan();
-		});
-		const host = this.input.parentElement;
-		const clear = host?.querySelector<HTMLElement>('.search-input-clear-button');
-		const matchCase = host?.querySelector<HTMLElement>('.input-right-decorator');
-		if (clear) this.registerDomEvent(clear, 'click', () => this.session.nativeSearchRan(true));
-		if (matchCase) this.registerDomEvent(matchCase, 'click', () => this.session.nativeSearchRan());
+		this.observeSearchRestarts();
 	}
 
 	onunload(): void {
 		this.session.dispose();
 		this.button.remove();
+	}
+
+	private observeSearchRestarts(): void {
+		const { view, session } = this;
+		const ownMethod = Object.getOwnPropertyDescriptor(view, 'startSearch');
+		const startSearch = view.startSearch.bind(view);
+		// Reopening Search and changing its options can restart the native query
+		// without firing an input event or changing the text in the field.
+		function observed(): void {
+			session.nativeSearchStarted();
+			startSearch();
+		}
+		view.startSearch = observed;
+		this.register(() => {
+			if (view.startSearch !== observed) return;
+			if (ownMethod) Object.defineProperty(view, 'startSearch', ownMethod);
+			else Reflect.deleteProperty(view, 'startSearch');
+		});
 	}
 
 	private updateAvailability(): void {

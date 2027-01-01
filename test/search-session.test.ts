@@ -34,9 +34,11 @@ async function setup() {
 	let finish: (() => void) | undefined;
 	let postpone = false;
 	let current = true;
+	let observing = true;
+	let matchingCase = true;
 	let skipWrite = false;
 	const session = new SearchSession({
-		getViewState: () => ({ type: 'search', state: { query: input.value, matchingCase: true } }),
+		getViewState: () => ({ type: 'search', state: { query: input.value, matchingCase } }),
 		setViewState: (state) => {
 			writes.push(state);
 			assert.equal(typeof state.state?.query, 'string');
@@ -49,16 +51,18 @@ async function setup() {
 				return new Promise<void>((resolve) => {
 					finish = () => {
 						input.value = String(state.state?.query);
+						if (observing) session.nativeSearchStarted();
 						resolve();
 					};
 				});
 			}
 			input.value = String(state.state?.query);
+			session.nativeSearchStarted();
 			return Promise.resolve();
 		},
 	}, input, clock, migemo, () => current, () => {
-		assert.equal(session.handleInput(false, false), false);
 		replays.push(input.value);
+		session.inputChanged(false);
 	}, () => {});
 
 	return {
@@ -68,8 +72,10 @@ async function setup() {
 		replays,
 		dispose: () => { session.dispose(); migemo.dispose(); },
 		removeView: () => { current = false; },
+		removeObserver: () => { observing = false; },
 		postpone: () => { postpone = true; },
 		skipWrite: () => { skipWrite = true; },
+		changeMatchCase: () => { matchingCase = !matchingCase; session.nativeSearchStarted(); },
 		finish: async () => {
 			assert.ok(finish);
 			finish();
@@ -116,7 +122,7 @@ void test('edits during a native write are serialized and the latest input wins'
 		ui.input.value = 'nihon';
 		ui.input.selectionStart = 1;
 		ui.input.selectionEnd = 3;
-		assert.equal(ui.session.handleInput(false), true);
+		ui.session.inputChanged(false);
 		await ui.tick();
 		assert.equal(ui.writes.length, 1);
 		await ui.finish();
@@ -137,7 +143,7 @@ void test('IME composition and foreign native writes prevent scheduled expansion
 		ui.session.toggle();
 		ui.session.compositionStart();
 		ui.input.value = 'ni';
-		ui.session.handleInput(true);
+		ui.session.inputChanged(true);
 		await ui.tick();
 		assert.equal(ui.writes.length, 0);
 		ui.input.value = 'nihon';
@@ -164,6 +170,7 @@ void test('unload restores the latest raw query after a pending write', async ()
 		ui.session.toggle();
 		await ui.tick();
 		ui.dispose();
+		ui.removeObserver();
 		await ui.finish();
 		assert.equal(ui.writes.length, 1);
 		assert.deepEqual(ui.replays, ['kensaku']);
@@ -199,6 +206,49 @@ void test('a removed Search view is never written to during cleanup', async () =
 		ui.dispose();
 		await ui.tick();
 		assert.equal(ui.writes.length, 1);
+	} finally {
+		ui.dispose();
+	}
+});
+
+void test('native searches with the same raw input run Migemo again and retain the case option', async () => {
+	const ui = await setup();
+	try {
+		ui.session.toggle();
+		await ui.tick();
+		const query = ui.writes[0]?.state?.query;
+
+		ui.session.nativeSearchStarted();
+		await ui.tick();
+		assert.equal(ui.writes[1]?.state?.query, query);
+
+		ui.changeMatchCase();
+		await ui.tick();
+		assert.equal(ui.writes[2]?.state?.query, query);
+		assert.equal(ui.writes[2]?.state?.matchingCase, false);
+		assert.equal(ui.input.value, 'kensaku');
+	} finally {
+		ui.dispose();
+	}
+});
+
+void test('native tag searches retain Migemo mode and pass the tag query through', async () => {
+	const ui = await setup();
+	try {
+		ui.session.toggle();
+		await ui.tick();
+		ui.input.value = 'tag:#example';
+		ui.session.nativeSearchStarted();
+		await ui.tick();
+		assert.equal(ui.session.enabled, true);
+		assert.equal(ui.input.value, 'tag:#example');
+		assert.equal(ui.writes.length, 1);
+
+		ui.input.value = 'nihon';
+		ui.session.inputChanged(false);
+		await ui.tick();
+		assert.equal(ui.writes.length, 2);
+		assert.match('日本', new RegExp(String(ui.writes[1]?.state?.query).slice(1, -1)));
 	} finally {
 		ui.dispose();
 	}

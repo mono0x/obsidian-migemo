@@ -3,7 +3,6 @@ import type { Migemo } from './migemo';
 import { expandSearchQuery } from './search-query';
 
 type Selection = [number, number, 'forward' | 'backward' | 'none'];
-
 type SearchInput = Pick<HTMLInputElement,
 	'value' | 'selectionStart' | 'selectionEnd' | 'selectionDirection' | 'setSelectionRange'>;
 
@@ -13,7 +12,6 @@ export class SearchSession {
 	private applied: string | undefined;
 	private pending: string | undefined;
 	private composing = false;
-	private replayingInput = false;
 	private disposed = false;
 	private timer: number | undefined;
 	private selection: Selection | undefined;
@@ -36,9 +34,10 @@ export class SearchSession {
 		if (this.applied === undefined) this.applied = this.raw = this.input.value;
 		this.enabled = true;
 		this.updateButton();
-		this.schedule();
-		void this.migemo.load().then(() => {
-			if (this.enabled) this.schedule();
+		void this.migemo.load().then((dictionary) => {
+			if (!this.enabled) return;
+			if (dictionary) this.schedule();
+			else this.disable();
 		});
 	}
 
@@ -55,7 +54,7 @@ export class SearchSession {
 		if (this.composing) this.raw = this.input.value;
 		this.composing = false;
 		this.clock.clearTimeout(this.timer);
-		void this.sync();
+		void this.sync(false);
 	}
 
 	compositionStart(): void {
@@ -65,23 +64,21 @@ export class SearchSession {
 
 	compositionEnd(): void {
 		this.composing = false;
-		this.handleInput(false);
+		this.inputChanged(false);
 	}
 
-	handleInput(isComposing: boolean, trusted = true): boolean {
-		if (this.applied === undefined || this.replayingInput) return false;
-		if (!this.composing && !isComposing && (trusted || this.input.value !== this.pending)) {
-			this.raw = this.input.value;
-			this.selection = this.captureSelection();
-			this.schedule();
-		}
-		return true;
+	inputChanged(isComposing: boolean): void {
+		if (this.applied === undefined || this.composing || isComposing) return;
+		this.applied = this.raw = this.input.value;
+		this.captureSelection();
+		this.schedule();
 	}
 
-	nativeSearchRan(cleared = false): void {
-		if (this.applied === undefined || (!cleared && this.checkForExternalQuery())) return;
-		if (cleared) this.raw = this.input.value;
+	nativeSearchStarted(): void {
+		if (this.applied === undefined) return;
 		this.applied = this.input.value;
+		if (this.applied === this.pending || this.composing || this.disposed) return;
+		this.raw = this.applied;
 		this.schedule();
 	}
 
@@ -95,80 +92,63 @@ export class SearchSession {
 
 	private schedule(delay = 120, retry = true): void {
 		this.clock.clearTimeout(this.timer);
-		if (this.composing || (this.disposed && retry)) return;
+		if (this.composing || this.disposed) return;
 		this.timer = this.clock.setTimeout(() => { void this.sync(retry); }, delay);
 	}
 
-	private async sync(retry = true): Promise<void> {
+	private async sync(retry: boolean): Promise<void> {
 		if (this.pending !== undefined || this.applied === undefined || this.composing ||
 			!this.isCurrent() || this.checkForExternalQuery()) return;
 
-		const state = this.leaf.getViewState();
-		if (state.type !== 'search') return;
-
 		const raw = this.raw;
-		const enabled = this.enabled;
 		const dictionary = this.migemo.dictionary;
-		const target = enabled && dictionary ? expandSearchQuery(raw, dictionary) : raw;
+		const target = this.enabled && dictionary ? expandSearchQuery(raw, dictionary) : raw;
 		if (target === raw) {
-			if (this.applied !== raw) {
-				// Replay the native input event even if the field already displays the raw query.
-				this.applied = raw;
-				this.replayingInput = true;
-				try {
-					this.replayInput();
-				} finally {
-					this.replayingInput = false;
-				}
-			}
-			if (!enabled) this.release();
+			const needsRefresh = this.applied !== raw;
+			if (this.enabled) this.applied = raw;
+			else this.release();
+			if (needsRefresh) this.replayInput();
 			return;
 		}
 		if (target === this.applied) return;
 
-		this.selection = this.captureSelection();
+		const state = this.leaf.getViewState();
+		if (state.type !== 'search') return;
+		this.captureSelection();
 		this.pending = target;
-		let wrote = false;
 		try {
-			const writing = this.leaf.setViewState({
+			const write = this.leaf.setViewState({
 				...state,
 				active: false,
 				state: { ...state.state, query: target },
 			});
-			wrote = this.restoreVisibleInput(target);
-			await writing;
-			wrote = this.restoreVisibleInput(target) || wrote;
+			this.restoreVisibleInput();
+			await write;
 		} catch (error) {
 			console.error('Migemo: could not update the search view', error);
 		} finally {
+			this.restoreVisibleInput();
 			this.pending = undefined;
 		}
 
-		if (this.applied === undefined || !this.isCurrent() || this.checkForExternalQuery()) return;
-		if (wrote) this.applied = target;
-		if (this.composing) return;
-
-		if (!wrote && retry) {
-			this.schedule(120, false);
-		} else if (this.raw !== raw || this.enabled !== enabled || this.migemo.dictionary !== dictionary) {
-			if (this.disposed) await this.sync(false);
-			else this.schedule();
-		}
+		if (this.applied === undefined || this.composing) return;
+		if (!this.enabled) await this.sync(false);
+		else if (this.raw !== raw) this.schedule();
+		else if (retry && this.applied !== target) this.schedule(120, false);
 	}
 
-	private captureSelection(): Selection | undefined {
+	private captureSelection(): void {
 		const { selectionStart, selectionEnd, selectionDirection } = this.input;
-		if (selectionStart === null || selectionEnd === null) return;
-		return [selectionStart, selectionEnd, selectionDirection ?? 'none'];
+		this.selection = selectionStart === null || selectionEnd === null
+			? undefined : [selectionStart, selectionEnd, selectionDirection ?? 'none'];
 	}
 
-	private restoreVisibleInput(target: string): boolean {
-		if (this.applied === undefined || !this.isCurrent() || this.input.value !== target) return false;
-		if (!this.composing && this.input.value !== this.raw) {
-			this.input.value = this.raw;
-			if (this.selection) this.input.setSelectionRange(...this.selection);
-		}
-		return true;
+	private restoreVisibleInput(): void {
+		if (this.applied === undefined || !this.isCurrent() || this.pending !== this.input.value) return;
+		this.applied = this.pending;
+		if (this.composing || this.input.value === this.raw) return;
+		this.input.value = this.raw;
+		if (this.selection) this.input.setSelectionRange(...this.selection);
 	}
 
 	private release(): void {
