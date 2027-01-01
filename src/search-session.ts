@@ -10,6 +10,7 @@ type SearchInput = Pick<
 
 export class SearchSession {
 	enabled = false;
+	loadFailed = false;
 	private raw = '';
 	private applied: string | undefined;
 	private pending: string | undefined;
@@ -26,6 +27,7 @@ export class SearchSession {
 		private readonly isCurrent: () => boolean,
 		private readonly replayInput: () => void,
 		private readonly updateButton: () => void,
+		private readonly checkAvailability: () => void,
 	) {}
 
 	toggle(): void {
@@ -34,13 +36,10 @@ export class SearchSession {
 			return;
 		}
 		if (this.applied === undefined) this.applied = this.raw = this.input.value;
+		this.loadFailed = false;
 		this.enabled = true;
 		this.updateButton();
-		void this.migemo.load().then((dictionary) => {
-			if (!this.enabled) return;
-			if (dictionary) this.schedule();
-			else this.disable();
-		});
+		this.schedule();
 	}
 
 	disable(): void {
@@ -96,6 +95,7 @@ export class SearchSession {
 		this.clock.clearTimeout(this.timer);
 		if (this.composing || this.disposed) return;
 		this.timer = this.clock.setTimeout(() => {
+			if (this.enabled) this.checkAvailability();
 			void this.sync(retry);
 		}, delay);
 	}
@@ -112,6 +112,19 @@ export class SearchSession {
 
 		const raw = this.raw;
 		const dictionary = this.migemo.dictionary;
+		if (this.enabled && raw && !dictionary) {
+			if (this.loadFailed) return;
+			const timer = this.timer;
+			const loaded = await this.migemo.load();
+			if (!this.enabled) return;
+			if (!loaded) {
+				this.loadFailed = true;
+				this.updateButton();
+			} else if (this.timer === timer) {
+				this.schedule(0);
+			}
+			return;
+		}
 		const target = this.enabled && dictionary ? expandSearchQuery(raw, dictionary) : raw;
 		if (target === raw) {
 			const needsRefresh = this.applied !== raw;

@@ -72,6 +72,7 @@ async function setup(dictionaryAvailable = true) {
 			session.inputChanged(false);
 		},
 		() => {},
+		() => {},
 	);
 
 	return {
@@ -277,14 +278,32 @@ void test('native tag searches retain Migemo mode and pass the tag query through
 	}
 });
 
-void test('a dictionary load failure turns off Migemo and leaves native search available', async () => {
+void test('a dictionary load failure leaves the toggle on and native search available', async () => {
 	const ui = await setup(false);
 	try {
 		ui.session.toggle();
 		await ui.tick();
-		assert.equal(ui.session.enabled, false);
+		assert.equal(ui.session.enabled, true);
+		assert.equal(ui.session.loadFailed, true);
 		assert.equal(ui.input.value, 'kensaku');
 		assert.equal(ui.writes.length, 0);
+	} finally {
+		ui.dispose();
+	}
+});
+
+void test('restoring Migemo on an empty search defers loading until the first query', async () => {
+	const ui = await setup(false);
+	try {
+		ui.input.value = '';
+		ui.session.toggle();
+		await ui.tick();
+		assert.equal(ui.session.loadFailed, false);
+		ui.input.value = 'nihon';
+		ui.session.inputChanged(false);
+		await ui.tick();
+		assert.equal(ui.session.loadFailed, true);
+		assert.equal(ui.input.value, 'nihon');
 	} finally {
 		ui.dispose();
 	}

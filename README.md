@@ -27,6 +27,10 @@ combined with AND. The field keeps your typed query while Obsidian runs the
 expanded regular expressions and displays its usual results, context, and
 sorting. Select **M** again to run the original query.
 
+Migemo search is off by default. New Search tabs remember the last **M** setting
+you selected in this vault, even after restarting Obsidian. The plugin saves
+only the toggle state, not your search terms.
+
 Search operators such as `-draft`, quoted phrases, explicit `/regex/`, and other
 queries with special syntax go to Obsidian as typed. Single-character terms,
 including a standalone `-`, skip Migemo expansion to keep broad searches
@@ -46,7 +50,8 @@ Copy `main.js`, `manifest.json`, and `styles.css` into
 `<vault>/.obsidian/plugins/migemo/`. Reload Obsidian and enable **Migemo** under
 **Settings → Community plugins**. Search runs locally with the bundled dictionary.
 Migemo requires WebAssembly SIMD support in Obsidian's browser engine. If the
-dictionary fails to load, enable **M** again or reopen the quick switcher to retry.
+dictionary fails to load, Search keeps **M** on and uses the original query.
+Turn **M** off and back on or reopen the quick switcher to retry.
 
 ## Build from a clean checkout
 

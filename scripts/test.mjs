@@ -13,6 +13,7 @@ try {
 		outExtension: { '.js': '.mjs' },
 		bundle: true,
 		packages: 'external',
+		alias: { obsidian: './test/obsidian.ts' },
 		platform: 'node',
 		format: 'esm',
 		loader: { '.wasm': 'binary', '.bin': 'binary' },

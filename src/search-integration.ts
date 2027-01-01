@@ -1,5 +1,6 @@
 import { Component, type Plugin, type View, type WorkspaceLeaf } from 'obsidian';
 import type { Migemo } from './migemo';
+import type { SearchPreference } from './search-preference';
 import { SearchSession } from './search-session';
 
 const inputSelector = '.global-search-input-container > input';
@@ -13,10 +14,20 @@ function isNativeSearchView(view: View): view is NativeSearchView {
 	return 'startSearch' in view && typeof view.startSearch === 'function';
 }
 
-export function registerGlobalSearch(plugin: Plugin, migemo: Migemo): void {
+export async function registerGlobalSearch(
+	plugin: Plugin,
+	migemo: Migemo,
+	preference: SearchPreference,
+): Promise<void> {
 	const { workspace } = plugin.app;
 	const controls = new Map<WorkspaceLeaf, SearchControl>();
 	let disposed = false;
+	plugin.register(() => {
+		disposed = true;
+		controls.clear();
+	});
+	await preference.load();
+	if (disposed) return;
 
 	const refresh = () => {
 		if (disposed) return;
@@ -38,7 +49,7 @@ export function registerGlobalSearch(plugin: Plugin, migemo: Migemo): void {
 			if (input && row)
 				controls.set(
 					leaf,
-					plugin.addChild(new SearchControl(leaf, view, input, row, migemo)),
+					plugin.addChild(new SearchControl(leaf, view, input, row, migemo, preference)),
 				);
 		}
 	};
@@ -46,10 +57,6 @@ export function registerGlobalSearch(plugin: Plugin, migemo: Migemo): void {
 	workspace.onLayoutReady(refresh);
 	plugin.registerEvent(workspace.on('layout-change', refresh));
 	plugin.registerEvent(workspace.on('active-leaf-change', refresh));
-	plugin.register(() => {
-		disposed = true;
-		controls.clear();
-	});
 }
 
 class SearchControl extends Component {
@@ -62,6 +69,7 @@ class SearchControl extends Component {
 		private readonly input: HTMLInputElement,
 		row: HTMLElement,
 		migemo: Migemo,
+		private readonly preference: SearchPreference,
 	) {
 		super();
 		this.button = row.createEl('button', {
@@ -81,10 +89,8 @@ class SearchControl extends Component {
 			migemo,
 			() => this.isCurrent(),
 			() => input.trigger('input'),
-			() => {
-				this.button.setAttribute('aria-pressed', String(this.session.enabled));
-				this.button.toggleClass('is-active', this.session.enabled);
-			},
+			() => this.updateButton(),
+			() => this.updateAvailability(),
 		);
 	}
 
@@ -103,7 +109,9 @@ class SearchControl extends Component {
 		this.registerDomEvent(this.button, 'mousedown', (event) => event.preventDefault());
 		this.registerDomEvent(this.button, 'click', () => {
 			this.checkSearch();
-			if (!this.button.disabled) this.session.toggle();
+			if (this.button.disabled) return;
+			this.session.toggle();
+			void this.preference.save(this.session.enabled);
 		});
 		this.registerDomEvent(this.input, 'focus', () => this.checkSearch());
 		this.registerDomEvent(this.input, 'input', (event) => {
@@ -115,6 +123,7 @@ class SearchControl extends Component {
 		);
 		this.registerDomEvent(this.input, 'compositionend', () => this.session.compositionEnd());
 		this.observeSearchRestarts();
+		if (this.preference.enabled && !this.button.disabled) this.session.toggle();
 	}
 
 	onunload(): void {
@@ -144,7 +153,19 @@ class SearchControl extends Component {
 		const competing = Boolean(this.view.containerEl.querySelector(competingControls));
 		if (this.button.disabled === competing) return;
 		this.button.disabled = competing;
-		this.button.title = competing ? 'Advanced search controls are present' : 'Migemo search';
 		if (competing) this.session.disable();
+		this.updateButton();
+	}
+
+	private updateButton(): void {
+		const { enabled, loadFailed } = this.session;
+		this.button.setAttribute('aria-pressed', String(enabled));
+		this.button.toggleClass('is-active', enabled);
+		this.button.title = this.button.disabled
+			? 'Advanced search controls are present'
+			: enabled && loadFailed
+				? 'Dictionary unavailable. Turn off and on to retry.'
+				: 'Migemo search';
+		this.button.setAttribute('aria-label', this.button.title);
 	}
 }
