@@ -50,13 +50,15 @@ dictionary fails to load, enable **M** again or reopen the quick switcher to ret
 
 ## Build from a clean checkout
 
-Use Node.js 22 or 24, npm, and a shell with `curl`, `tar`, and `shasum`.
+Use [mise](https://mise.jdx.dev/) to install the Node.js and pnpm versions in
+`mise.toml`. The build also requires `curl`, `tar`, and `shasum`.
 
 ```sh
-npm ci
-npm test
-npm run build
-npm run lint
+mise install node pnpm
+pnpm install --frozen-lockfile
+pnpm test
+pnpm run build
+pnpm run lint
 ```
 
 The first test, build, or watch run downloads and verifies these release archives.
@@ -73,7 +75,7 @@ notices.
 ### Deploy to a local vault
 
 Keep Obsidian running with the [Obsidian CLI](https://help.obsidian.md/cli)
-enabled and `obsidian` available on your `PATH`. Run `npm run deploy` to build
+enabled and `obsidian` available on your `PATH`. Run `pnpm run deploy` to build
 and copy `main.js`, `manifest.json`, and `styles.css` into
 `.obsidian/plugins/migemo/`. The vault must already have a `.obsidian` directory.
 
@@ -82,7 +84,7 @@ the directory is outside a vault, the most recently focused vault. Select a
 specific vault by name or ID with `OBSIDIAN_VAULT`.
 
 ```sh
-OBSIDIAN_VAULT=Notes npm run deploy
+OBSIDIAN_VAULT=Notes pnpm run deploy
 ```
 
 Deploy reloads Migemo if it is already enabled in the target vault. On first
@@ -96,14 +98,14 @@ then select them for this checkout.
 ```sh
 (cd ../migemo-query && mise run wasm)
 (cd ../migemo-query-dict && mise exec -- ./build.sh)
-npm run assets -- --local
-npm test
-npm run build
+pnpm run assets --local
+pnpm test
+pnpm run build
 ```
 
 The asset command copies `../migemo-query/pkg/simd` and
 `../migemo-query-dict/dist` into the local cache. Run it again after rebuilding
-either dependency. Run `npm run assets -- --release` to switch back to the
+either dependency. Run `pnpm run assets --release` to switch back to the
 pinned archives.
 
 The dictionary combines data from UniDic, Mozc, and SudachiDict. The notices

@@ -18,7 +18,7 @@ cache_is_current() {
 mode=${1:-}
 case "$mode" in
 	''|--local|--release) ;;
-	*) echo 'Usage: npm run assets -- [--local|--release]' >&2; exit 2 ;;
+	*) echo 'Usage: pnpm run assets [--local|--release]' >&2; exit 2 ;;
 esac
 
 if [ -z "$mode" ] && cache_is_current; then
