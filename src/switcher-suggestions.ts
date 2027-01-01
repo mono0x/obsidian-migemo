@@ -48,7 +48,11 @@ function findMatches(text: string, terms: string[], queries: Query[]): SearchMat
 	const normalized = normalize(text);
 	const ranges: SearchMatches = [];
 	for (const term of terms) {
-		for (let start = normalized.indexOf(term); start >= 0; start = normalized.indexOf(term, start + 1)) {
+		for (
+			let start = normalized.indexOf(term);
+			start >= 0;
+			start = normalized.indexOf(term, start + 1)
+		) {
 			ranges.push([start, start + term.length]);
 		}
 	}

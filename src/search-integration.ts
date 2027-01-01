@@ -35,7 +35,11 @@ export function registerGlobalSearch(plugin: Plugin, migemo: Migemo): void {
 			if (!isNativeSearchView(view)) continue;
 			const input = view.containerEl.querySelector<HTMLInputElement>(inputSelector);
 			const row = input?.closest<HTMLElement>('.search-row');
-			if (input && row) controls.set(leaf, plugin.addChild(new SearchControl(leaf, view, input, row, migemo)));
+			if (input && row)
+				controls.set(
+					leaf,
+					plugin.addChild(new SearchControl(leaf, view, input, row, migemo)),
+				);
 		}
 	};
 
@@ -71,7 +75,13 @@ class SearchControl extends Component {
 			},
 		});
 		this.session = new SearchSession(
-			leaf, input, input.win, migemo, () => this.isCurrent(), () => input.trigger('input'), () => {
+			leaf,
+			input,
+			input.win,
+			migemo,
+			() => this.isCurrent(),
+			() => input.trigger('input'),
+			() => {
 				this.button.setAttribute('aria-pressed', String(this.session.enabled));
 				this.button.toggleClass('is-active', this.session.enabled);
 			},
@@ -100,7 +110,9 @@ class SearchControl extends Component {
 			if (this.session.enabled) this.updateAvailability();
 			this.session.inputChanged('isComposing' in event && event.isComposing === true);
 		});
-		this.registerDomEvent(this.input, 'compositionstart', () => this.session.compositionStart());
+		this.registerDomEvent(this.input, 'compositionstart', () =>
+			this.session.compositionStart(),
+		);
 		this.registerDomEvent(this.input, 'compositionend', () => this.session.compositionEnd());
 		this.observeSearchRestarts();
 	}

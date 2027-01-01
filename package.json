@@ -9,12 +9,14 @@
 		"predev": "pnpm run assets",
 		"dev": "node esbuild.config.mjs",
 		"prebuild": "pnpm run assets",
-		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+		"build": "node esbuild.config.mjs production",
 		"deploy": "pnpm run build && sh scripts/deploy.sh",
 		"pretest": "pnpm run assets",
 		"test": "node scripts/test.mjs",
 		"version": "node version-bump.mjs && git add manifest.json versions.json",
-		"lint": "eslint ."
+		"check": "hk check --all",
+		"fix": "hk fix --all --no-stage",
+		"format": "hk fix --all --step oxfmt --no-stage"
 	},
 	"keywords": [],
 	"license": "MIT",
@@ -27,6 +29,7 @@
 		"globals": "^17.6.0",
 		"jiti": "^2.6.1",
 		"obsidian": "^1.12.3",
+		"oxfmt": "0.85.0",
 		"typescript": "^5.8.3",
 		"typescript-eslint": "^8.59.1"
 	}

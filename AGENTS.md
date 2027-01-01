@@ -8,14 +8,14 @@
 
 ## Environment & tooling
 
-- Use mise to manage Node.js and pnpm. Versions are pinned in `mise.toml`.
+- Use mise to manage hk, Node.js, and pnpm. Versions are pinned in `mise.toml`.
 - **Bundler: esbuild** (required for this sample - `esbuild.config.mjs` and build scripts depend on it). Alternative bundlers like Rollup or webpack are acceptable for other projects if they bundle all external dependencies into `main.js`.
 - Types: `obsidian` type definitions.
 
 ### Install
 
 ```bash
-mise install node pnpm
+mise install hk node pnpm
 pnpm install --frozen-lockfile
 ```
 
@@ -31,11 +31,12 @@ pnpm run dev
 pnpm run build
 ```
 
-## Linting
+## Checks and formatting
 
 - ESLint is preconfigured with `eslint-plugin-obsidianmd` for Obsidian-specific rules.
-- Run `pnpm run lint` to lint the project.
-- CI runs lint, tests, and the production build on pull requests and pushes to `main`.
+- Run `pnpm run check` for oxfmt, ESLint, and tsc through hk. The build only bundles the plugin.
+- Run `pnpm run format` for oxfmt or `pnpm run fix` for ESLint fixes and formatting.
+- CI runs these checks, tests, and the production build on pull requests and pushes to `main`.
 
 ## File & folder conventions
 

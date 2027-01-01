@@ -17,10 +17,11 @@ try {
 		format: 'esm',
 		loader: { '.wasm': 'binary', '.bin': 'binary' },
 	});
-	const result = spawnSync(process.execPath, [
-		'--test',
-		...tests.map((name) => join(directory, name.replace(/\.ts$/, '.mjs'))),
-	], { stdio: 'inherit' });
+	const result = spawnSync(
+		process.execPath,
+		['--test', ...tests.map((name) => join(directory, name.replace(/\.ts$/, '.mjs')))],
+		{ stdio: 'inherit' },
+	);
 	if (result.error) throw result.error;
 	process.exitCode = result.status ?? 1;
 } finally {

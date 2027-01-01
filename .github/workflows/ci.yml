@@ -29,6 +29,6 @@ jobs:
         with:
           version: '2026.12.15'
       - run: pnpm install --frozen-lockfile
+      - run: pnpm run check
       - run: pnpm test
       - run: pnpm run build
-      - run: pnpm run lint

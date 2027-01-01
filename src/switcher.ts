@@ -1,4 +1,11 @@
-import { Keymap, parseFrontMatterAliases, Plugin, renderMatches, SuggestModal, TFile } from 'obsidian';
+import {
+	Keymap,
+	parseFrontMatterAliases,
+	Plugin,
+	renderMatches,
+	SuggestModal,
+	TFile,
+} from 'obsidian';
 import type { FileEntry } from './file-ranking';
 import type { Migemo } from './migemo';
 import { getSwitcherSuggestions } from './switcher-suggestions';
@@ -10,7 +17,10 @@ export class MigemoSwitcher extends SuggestModal<Match> {
 	private showing = false;
 	private composing = false;
 
-	constructor(plugin: Plugin, private readonly migemo: Migemo) {
+	constructor(
+		plugin: Plugin,
+		private readonly migemo: Migemo,
+	) {
 		super(plugin.app);
 		this.setPlaceholder('Search files');
 		this.inputEl.setAttribute('aria-label', 'Search files');
@@ -27,9 +37,14 @@ export class MigemoSwitcher extends SuggestModal<Match> {
 		plugin.registerDomEvent(this.inputEl, 'compositionstart', () => {
 			this.composing = true;
 		});
-		plugin.registerDomEvent(this.inputEl, 'input', (event) => {
-			if (this.composing) event.stopImmediatePropagation();
-		}, { capture: true });
+		plugin.registerDomEvent(
+			this.inputEl,
+			'input',
+			(event) => {
+				if (this.composing) event.stopImmediatePropagation();
+			},
+			{ capture: true },
+		);
 		plugin.registerDomEvent(this.inputEl, 'compositionend', () => {
 			this.composing = false;
 			this.refreshSuggestions();
@@ -51,7 +66,9 @@ export class MigemoSwitcher extends SuggestModal<Match> {
 			file,
 			basename: file.basename,
 			path: file.path,
-			aliases: parseFrontMatterAliases(metadataCache.getFileCache(file)?.frontmatter ?? null) ?? [],
+			aliases:
+				parseFrontMatterAliases(metadataCache.getFileCache(file)?.frontmatter ?? null) ??
+				[],
 			recent: recent.get(file.path) ?? Infinity,
 		}));
 		this.showing = true;

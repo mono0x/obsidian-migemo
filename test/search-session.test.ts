@@ -38,45 +38,67 @@ async function setup(dictionaryAvailable = true) {
 	let observing = true;
 	let matchingCase = true;
 	let skipWrite = false;
-	const session = new SearchSession({
-		getViewState: () => ({ type: 'search', state: { query: input.value, matchingCase } }),
-		setViewState: (state) => {
-			writes.push(state);
-			assert.equal(typeof state.state?.query, 'string');
-			if (skipWrite) {
-				skipWrite = false;
+	const session = new SearchSession(
+		{
+			getViewState: () => ({ type: 'search', state: { query: input.value, matchingCase } }),
+			setViewState: (state) => {
+				writes.push(state);
+				assert.equal(typeof state.state?.query, 'string');
+				if (skipWrite) {
+					skipWrite = false;
+					return Promise.resolve();
+				}
+				if (postpone) {
+					postpone = false;
+					return new Promise<void>((resolve) => {
+						finish = () => {
+							input.value = String(state.state?.query);
+							if (observing) session.nativeSearchStarted();
+							resolve();
+						};
+					});
+				}
+				input.value = String(state.state?.query);
+				session.nativeSearchStarted();
 				return Promise.resolve();
-			}
-			if (postpone) {
-				postpone = false;
-				return new Promise<void>((resolve) => {
-					finish = () => {
-						input.value = String(state.state?.query);
-						if (observing) session.nativeSearchStarted();
-						resolve();
-					};
-				});
-			}
-			input.value = String(state.state?.query);
-			session.nativeSearchStarted();
-			return Promise.resolve();
+			},
 		},
-	}, input, clock, dictionary, () => current, () => {
-		replays.push(input.value);
-		session.inputChanged(false);
-	}, () => {});
+		input,
+		clock,
+		dictionary,
+		() => current,
+		() => {
+			replays.push(input.value);
+			session.inputChanged(false);
+		},
+		() => {},
+	);
 
 	return {
 		session,
 		input,
 		writes,
 		replays,
-		dispose: () => { session.dispose(); migemo.dispose(); },
-		removeView: () => { current = false; },
-		removeObserver: () => { observing = false; },
-		postpone: () => { postpone = true; },
-		skipWrite: () => { skipWrite = true; },
-		changeMatchCase: () => { matchingCase = !matchingCase; session.nativeSearchStarted(); },
+		dispose: () => {
+			session.dispose();
+			migemo.dispose();
+		},
+		removeView: () => {
+			current = false;
+		},
+		removeObserver: () => {
+			observing = false;
+		},
+		postpone: () => {
+			postpone = true;
+		},
+		skipWrite: () => {
+			skipWrite = true;
+		},
+		changeMatchCase: () => {
+			matchingCase = !matchingCase;
+			session.nativeSearchStarted();
+		},
 		finish: async () => {
 			assert.ok(finish);
 			finish();

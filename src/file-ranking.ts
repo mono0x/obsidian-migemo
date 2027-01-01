@@ -32,7 +32,8 @@ export function rankFiles<T>(
 ): FileMatch<T>[] {
 	const terms = searchTerms(input);
 	if (!terms.length) {
-		return entries.filter(({ recent }) => Number.isFinite(recent))
+		return entries
+			.filter(({ recent }) => Number.isFinite(recent))
 			.sort((left, right) => left.recent - right.recent)
 			.slice(0, limit)
 			.map((entry) => ({ entry, score: 0 }));
@@ -48,7 +49,10 @@ export function rankFiles<T>(
 			const match: FileMatch<T> = { entry, score: 0 };
 			const basename = normalize(entry.basename);
 			const path = normalize(entry.path);
-			const aliases = entry.aliases.map((alias) => ({ label: alias, value: normalize(alias) }));
+			const aliases = entry.aliases.map((alias) => ({
+				label: alias,
+				value: normalize(alias),
+			}));
 			for (const [index, term] of terms.entries()) {
 				const query = queries[index];
 				const nameScore = score(basename, term, query);
@@ -77,11 +81,14 @@ export function rankFiles<T>(
 			}
 			if (Number.isFinite(match.score)) matches.push(match);
 		}
-		return matches.sort((left, right) =>
-			left.score - right.score ||
-			left.entry.recent - right.entry.recent ||
-			pathCollator.compare(left.entry.path, right.entry.path),
-		).slice(0, limit);
+		return matches
+			.sort(
+				(left, right) =>
+					left.score - right.score ||
+					left.entry.recent - right.entry.recent ||
+					pathCollator.compare(left.entry.path, right.entry.path),
+			)
+			.slice(0, limit);
 	} finally {
 		for (const query of queries) query.free();
 	}

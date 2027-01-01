@@ -50,27 +50,37 @@ dictionary fails to load, enable **M** again or reopen the quick switcher to ret
 
 ## Build from a clean checkout
 
-Use [mise](https://mise.jdx.dev/) to install the Node.js and pnpm versions in
+Use [mise](https://mise.jdx.dev/) to install the hk, Node.js, and pnpm versions in
 `mise.toml`. The build also requires `curl`, `tar`, and `shasum`.
 
 ```sh
-mise install node pnpm
+mise install hk node pnpm
 pnpm install --frozen-lockfile
+pnpm run check
 pnpm test
 pnpm run build
-pnpm run lint
 ```
 
-The first test, build, or watch run downloads and verifies these release archives.
+The first check, test, build, or watch run downloads and verifies these release archives.
 The asset cache is local to this checkout and ignored by Git. Build commands
 refresh cached release assets when a version or checksum changes. The resulting
 `main.js` contains the SIMD WASM module, compact dictionary, and source and license
 notices.
 
-| Release | SHA-256 of the archive |
-| --- | --- |
-| [migemo-query v0.1.0](https://github.com/mono0x/migemo-query/releases/tag/v0.1.0) | `0e6cd973c8d9aa5e3e75a9818d9d843ef4e76191bfeee0d3859e492a4fca8df3` |
+| Release                                                                                                   | SHA-256 of the archive                                             |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [migemo-query v0.1.0](https://github.com/mono0x/migemo-query/releases/tag/v0.1.0)                         | `0e6cd973c8d9aa5e3e75a9818d9d843ef4e76191bfeee0d3859e492a4fca8df3` |
 | [migemo-query-dict v0.20261230.1](https://github.com/mono0x/migemo-query-dict/releases/tag/v0.20261230.1) | `3905115fcdebae2705886a4e046b280138b0da520daaba7f9c8aa9d446ba7299` |
+
+### Check and format
+
+Run `pnpm run check` to check formatting, lint the code, and run TypeScript
+type checking through hk. The build only bundles the plugin.
+Use `pnpm run format` for oxfmt alone or `pnpm run fix` to apply ESLint fixes
+and format the result. Neither command stages changes.
+
+To run hk on staged files at commit time, run `hk install --mise` once
+unless you already have global hk hooks.
 
 ### Deploy to a local vault
 

@@ -3,8 +3,10 @@ import type { Migemo } from './migemo';
 import { expandSearchQuery } from './search-query';
 
 type Selection = [number, number, 'forward' | 'backward' | 'none'];
-type SearchInput = Pick<HTMLInputElement,
-	'value' | 'selectionStart' | 'selectionEnd' | 'selectionDirection' | 'setSelectionRange'>;
+type SearchInput = Pick<
+	HTMLInputElement,
+	'value' | 'selectionStart' | 'selectionEnd' | 'selectionDirection' | 'setSelectionRange'
+>;
 
 export class SearchSession {
 	enabled = false;
@@ -93,12 +95,20 @@ export class SearchSession {
 	private schedule(delay = 120, retry = true): void {
 		this.clock.clearTimeout(this.timer);
 		if (this.composing || this.disposed) return;
-		this.timer = this.clock.setTimeout(() => { void this.sync(retry); }, delay);
+		this.timer = this.clock.setTimeout(() => {
+			void this.sync(retry);
+		}, delay);
 	}
 
 	private async sync(retry: boolean): Promise<void> {
-		if (this.pending !== undefined || this.applied === undefined || this.composing ||
-			!this.isCurrent() || this.checkForExternalQuery()) return;
+		if (
+			this.pending !== undefined ||
+			this.applied === undefined ||
+			this.composing ||
+			!this.isCurrent() ||
+			this.checkForExternalQuery()
+		)
+			return;
 
 		const raw = this.raw;
 		const dictionary = this.migemo.dictionary;
@@ -139,12 +149,15 @@ export class SearchSession {
 
 	private captureSelection(): void {
 		const { selectionStart, selectionEnd, selectionDirection } = this.input;
-		this.selection = selectionStart === null || selectionEnd === null
-			? undefined : [selectionStart, selectionEnd, selectionDirection ?? 'none'];
+		this.selection =
+			selectionStart === null || selectionEnd === null
+				? undefined
+				: [selectionStart, selectionEnd, selectionDirection ?? 'none'];
 	}
 
 	private restoreVisibleInput(): void {
-		if (this.applied === undefined || !this.isCurrent() || this.pending !== this.input.value) return;
+		if (this.applied === undefined || !this.isCurrent() || this.pending !== this.input.value)
+			return;
 		this.applied = this.pending;
 		if (this.composing || this.input.value === this.raw) return;
 		this.input.value = this.raw;

@@ -26,12 +26,30 @@ void test('plain terms become separate native regex clauses with the real dictio
 void test('native operators, punctuation, explicit regex and short searches pass through intact', () => {
 	const dictionary = { query: () => assert.fail('The dictionary should not be queried') };
 	for (const raw of [
-		'', '  ', 'a', 'あ  b', '-', '-draft', 'ko-hi- -draft', 'ko-hi- -',
-		'  kensaku path:notes', 'kensaku -draft', 'kensaku OR nihon',
-		'kensaku AND nihon', 'kensaku TRUE', 'file:(kensaku OR nihon)', 'kensaku [status:open]',
-		'kensaku #todo', 'kensaku "exact phrase"', 'kensaku /a\\/b/', '/kensaku/i', '/opening',
-		'notes/kensaku', 'kensaku w/nihon',
-	]) assert.equal(expandSearchQuery(raw, dictionary), raw, raw);
+		'',
+		'  ',
+		'a',
+		'あ  b',
+		'-',
+		'-draft',
+		'ko-hi- -draft',
+		'ko-hi- -',
+		'  kensaku path:notes',
+		'kensaku -draft',
+		'kensaku OR nihon',
+		'kensaku AND nihon',
+		'kensaku TRUE',
+		'file:(kensaku OR nihon)',
+		'kensaku [status:open]',
+		'kensaku #todo',
+		'kensaku "exact phrase"',
+		'kensaku /a\\/b/',
+		'/kensaku/i',
+		'/opening',
+		'notes/kensaku',
+		'kensaku w/nihon',
+	])
+		assert.equal(expandSearchQuery(raw, dictionary), raw, raw);
 });
 
 void test('hyphens inside and at the end of romaji terms match long vowel marks', async () => {
@@ -52,7 +70,12 @@ void test('generated slash delimiters are escaped and single characters stay lit
 	const dictionary = {
 		query: (term: string) => {
 			assert.equal(term, 'ab');
-			return { toRegex: () => 'a/b', free: () => { freed = true; } };
+			return {
+				toRegex: () => 'a/b',
+				free: () => {
+					freed = true;
+				},
+			};
 		},
 	};
 	assert.equal(expandSearchQuery('a ab', dictionary), 'a /a\\/b/');

@@ -1,0 +1,28 @@
+amends "hk:/Config.pkl"
+
+import "hk:/Builtins.pkl"
+
+local sources = List("**/*.ts", "tsconfig.json", "scripts/prepare-assets.sh")
+
+steps {
+  ["assets"] {
+    glob = sources + List("eslint.config.mts")
+    check = new CommandSpec {
+      command = "sh scripts/prepare-assets.sh"
+      effect = "write"
+    }
+  }
+  ["eslint"] = (Builtins.eslint) {
+    depends = "assets"
+    glob = List("**/*.ts", "eslint.config.mts")
+    batch = false
+  }
+  ["oxfmt"] = (Builtins.oxfmt) {
+    depends = "eslint"
+    exclude = List("pnpm-lock.yaml")
+  }
+  ["tsc"] = (Builtins.tsc) {
+    depends = "assets"
+    glob = sources
+  }
+}
