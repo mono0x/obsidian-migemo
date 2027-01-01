@@ -1,11 +1,10 @@
 {
-	"id": "sample-plugin",
-	"name": "Sample Plugin",
-	"version": "1.0.0",
-	"minAppVersion": "1.0.0",
-	"description": "Demonstrates some of the capabilities of the Obsidian API.",
-	"author": "Obsidian",
-	"authorUrl": "https://obsidian.md",
-	"fundingUrl": "https://obsidian.md/pricing",
+	"id": "migemo",
+	"name": "Migemo",
+	"version": "0.1.0",
+	"minAppVersion": "1.12.7",
+	"description": "Search Japanese notes and their contents by typing romaji.",
+	"author": "mono",
+	"authorUrl": "https://github.com/mono0x",
 	"isDesktopOnly": false
 }

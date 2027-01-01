@@ -5,6 +5,8 @@ import { globalIgnores, defineConfig } from 'eslint/config';
 export default defineConfig(
 	globalIgnores([
 		'node_modules',
+		'.migemo-assets*',
+		'scripts/test.mjs',
 		'dist',
 		'esbuild.config.mjs',
 		'version-bump.mjs',
@@ -29,4 +31,8 @@ export default defineConfig(
 		},
 	},
 	...obsidianmd.configs.recommended,
+	{
+		files: ['test/**/*.ts'],
+		rules: { 'obsidianmd/no-nodejs-modules': 'off' },
+	},
 );
