@@ -1,0 +1,53 @@
+name: Release build
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # actions/attest signs the provenance with OIDC
+      attestations: write # actions/attest stores the attestation
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v5.6.2
+        with:
+          version: 2026.12.15
+          cache: false
+      - name: Verify release tag
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          ./scripts/check-release-version.sh "$RELEASE_TAG"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - name: Collect plugin files
+        run: |
+          mkdir release
+          cp main.js manifest.json styles.css release/
+          (cd release && sha256sum main.js manifest.json styles.css > checksums.txt)
+      - uses: actions/attest@v4.2.2
+        with:
+          subject-checksums: release/checksums.txt
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: release-${{ inputs.tag }}
+          path: release/*
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7

@@ -1,118 +1,174 @@
-# Obsidian Sample Plugin
+# Migemo for Obsidian
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+Migemo expands romaji into Japanese spellings, including hiragana, katakana, and
+dictionary entries. For example, `kensaku` can find `検索`. Use `-` within or at
+the end of a romaji term for the long vowel mark `ー`, as in `ko-hi-` for `コーヒー`.
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+## Quick switcher
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
+Run **Migemo: Open quick switcher** from the command palette. To use it for
+Cmd+O on macOS or Ctrl+O on other platforms, assign that shortcut under
+**Settings → Hotkeys** and remove it from the built-in **Quick switcher: Open
+quick switcher** command.
 
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and outputs a Notice on click.
-- Registers a global interval which logs 'setInterval' to the console.
+With an empty query, the switcher shows recently opened files. Type romaji or
+Japanese to search basenames, aliases, and vault-relative paths. A standalone
+`-` can find `ー`. Every space-separated term must match somewhere in the same
+file. Basename matches rank ahead of alias and path matches, with exact matches
+ahead of prefixes, substrings, and Migemo matches within each field. Recent
+files win ties.
+Press **Enter** to open the selection or **Cmd/Ctrl+Enter** to open it in a new tab.
 
-## First time developing plugins?
+## Content search
 
-Quick starting guide for new plugin devs:
+Enable Obsidian's **Search** core plugin and open its Search tab. Select **M** next
+to the search field, then type a query such as `nihon kensaku`. The terms are
+combined with AND. The field keeps your typed query while Obsidian runs the
+expanded regular expressions and displays its usual results, context, and
+sorting. Select **M** again to run the original query.
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `src/main.ts` to `main.js`.
-- Make changes to `src/main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
+Migemo search is off by default. New Search tabs remember the last **M** setting
+you selected in this vault, even after restarting Obsidian. The plugin saves
+only the toggle state, not your search terms.
 
-## Releasing new releases
+Search operators such as `-draft`, quoted phrases, explicit `/regex/`, and other
+queries with special syntax go to Obsidian as typed. Single-character terms,
+including a standalone `-`, skip Migemo expansion to keep broad searches
+responsive. Obsidian's native search runs these regular expressions without the
+Unicode flag. Migemo emits characters outside the Basic Multilingual Plane as
+full-character alternatives to preserve those matches. Migemo pauses during IME
+composition.
 
-This template includes a GitHub Actions workflow, [`.github/workflows/release.yml`](.github/workflows/release.yml), that builds your plugin and drafts a release whenever you push a tag.
+Content search depends on the built-in Search tab's internal DOM structure and
+the `query` field in its view state. While **M** is on, Migemo watches the
+search explanation for changes so it can reapply the query when you change
+options such as **Match case**. Obsidian updates may break this integration.
+If Migemo cannot find the expected controls, it leaves the Search tab unchanged.
+The **M** toggle is disabled in Search views with Advanced search controls.
+[Advanced search integration](https://github.com/clingfei/advanced-search/blob/49d3835674f348300c353c98ad7c2c465e11084e/src/search/search-view-integration.ts)
 
-- If your new release needs a newer version of Obsidian, update `minAppVersion` in `manifest.json` first.
-- Run `npm version patch`, `npm version minor` or `npm version major`. This bumps the version in `package.json` and `manifest.json`, and adds the new version to `versions.json` so older versions of Obsidian can download a compatible older version of your plugin.
-- `npm version` also commits these changes and tags the commit with the new version, such as `1.0.1`, so you don't need to create the tag yourself. The tag has no `v` prefix, because `.npmrc` sets `tag-version-prefix=""`.
-- Push the commit and the tag, for example `git push` and then `git push origin 1.0.1`.
-- The workflow then builds `main.js`, creates a [build provenance attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-to-establish-provenance-for-builds) for `main.js` and `styles.css` (if present), and creates a draft GitHub release with `manifest.json`, `main.js` and `styles.css` attached.
-- Open the draft on your repo's Releases page, add release notes, and publish it.
+## Install
 
-Users can check that a release file was built by your workflow from your repository with `gh attestation verify main.js --repo <owner>/<repo>`. Artifact attestations are available for public repositories.
+Copy `main.js`, `manifest.json`, and `styles.css` into
+`<vault>/.obsidian/plugins/migemo/`. Reload Obsidian and enable **Migemo** under
+**Settings → Community plugins**. Search runs locally with the bundled dictionary.
+Migemo requires WebAssembly SIMD support in Obsidian's browser engine. If the
+dictionary fails to load, Search keeps **M** on and uses the original query.
+Turn **M** off and back on or reopen the quick switcher to retry.
 
-If you do not use GitHub Actions, you can release by hand instead:
+## Build from a clean checkout
 
-- Update the version in `manifest.json` and add it to `versions.json` (or run `npm version` as above).
-- Run `npm run build`.
-- Create a new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
+Use [mise](https://mise.jdx.dev/) to install the hk, Node.js, and pnpm versions in
+`mise.toml`. Activate mise in your shell to use the pinned tools.
+The build also requires `curl`, `tar`, and `shasum`.
 
-## Adding your plugin to the community plugin list
-
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
-
-## How to use
-
-- Clone this repo.
-- Make sure your NodeJS is at least v18 (`node --version`).
-- `npm i` to install dependencies.
-- `npm run dev` to start compilation in watch mode.
-
-## Manually installing the plugin
-
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
-
-## Improve code quality with eslint
-
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code.
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
-
-## Document your code with TSDoc
-
-- The sample code documents its classes, functions and settings with [TSDoc](https://tsdoc.org/) comments (`/** ... */`).
-- Your editor shows these comments when you hover over a name or pick it from autocomplete, the same way it shows the documentation in `obsidian.d.ts`.
-- You can document your own code the same way if you like. It is optional, and most helpful where a name alone does not explain what something does.
-
-## Funding URL
-
-You can include funding URLs where people who use your plugin can financially support it.
-
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
-
-```json
-{
-	"fundingUrl": "https://buymeacoffee.com"
-}
+```sh
+mise install hk node pnpm
+pnpm install --frozen-lockfile
+hk check --all
+pnpm test
+pnpm run build
 ```
 
-If you have multiple URLs, you can also do:
+The first check, test, build, or watch run downloads and verifies these release archives.
+The asset cache is local to this checkout and ignored by Git. Build commands
+refresh cached release assets when a version or checksum changes. The resulting
+`main.js` contains the SIMD WASM module, compact dictionary, and source and license
+notices.
 
-```json
-{
-	"fundingUrl": {
-		"Buy Me a Coffee": "https://buymeacoffee.com",
-		"GitHub Sponsor": "https://github.com/sponsors",
-		"Patreon": "https://www.patreon.com/"
-	}
-}
+| Release                                                                                                   | SHA-256 of the archive                                             |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [migemo-query v0.1.0](https://github.com/mono0x/migemo-query/releases/tag/v0.1.0)                         | `0e6cd973c8d9aa5e3e75a9818d9d843ef4e76191bfeee0d3859e492a4fca8df3` |
+| [migemo-query-dict v0.20261230.1](https://github.com/mono0x/migemo-query-dict/releases/tag/v0.20261230.1) | `3905115fcdebae2705886a4e046b280138b0da520daaba7f9c8aa9d446ba7299` |
+
+### Check and format
+
+Run `hk check --all` to check formatting, lint the code, and run TypeScript
+type checking through hk. The build only bundles the plugin.
+Use `hk fix --all --step oxfmt --no-stage` for oxfmt alone or
+`hk fix --all --no-stage` to apply ESLint fixes and format the result.
+Neither command stages changes.
+
+To run hk on staged files at commit time, run `hk install --mise` once
+unless you already have global hk hooks.
+
+### Deploy to a local vault
+
+Keep Obsidian running with the [Obsidian CLI](https://help.obsidian.md/cli)
+enabled and `obsidian` available on your `PATH`. Run `pnpm run deploy` to build
+and copy `main.js`, `manifest.json`, and `styles.css` into
+`.obsidian/plugins/migemo/`. The vault must already have a `.obsidian` directory.
+
+By default, the CLI uses the vault that contains the working directory or, if
+the directory is outside a vault, the most recently focused vault. Select a
+specific vault by name or ID with `OBSIDIAN_VAULT`.
+
+```sh
+OBSIDIAN_VAULT=Notes pnpm run deploy
 ```
 
-## API Documentation
+Deploy reloads Migemo if it is already enabled in the target vault. On first
+install, enable **Migemo** under **Settings → Community plugins**.
 
-See https://docs.obsidian.md
+### Use local upstream builds
 
-## Contributing to this sample plugin
+With both upstream checkouts next to this repository, build their artifacts,
+then select them for this checkout.
 
-Only collaborators can open pull requests in this repository. To propose a change:
+```sh
+(cd ../migemo-query && mise run wasm)
+(cd ../migemo-query-dict && mise exec -- ./build.sh)
+pnpm run assets --local
+pnpm test
+pnpm run build
+```
 
-1. Fork the repository and commit the change on a branch in your fork.
-2. [Open an issue](https://github.com/obsidianmd/obsidian-sample-plugin/issues/new) that explains the change and why it is needed, and links your branch or commit.
-3. A maintainer reviews the proposal and, if it is accepted, lands the change.
+The asset command copies `../migemo-query/pkg/simd` and
+`../migemo-query-dict/dist` into the local cache. Run it again after rebuilding
+either dependency. Run `pnpm run assets --release` to switch back to the
+pinned archives.
 
-If you created your plugin from this template, remove this section from your README.
+The dictionary combines data from UniDic, Mozc, and SudachiDict. The notices
+embedded in `main.js` include the upstream dictionary's source URLs, extraction
+details, and license texts.
+
+## License
+
+Migemo for Obsidian is available under the [MIT License](LICENSE).
+The original [Obsidian sample plugin](https://github.com/obsidianmd/obsidian-sample-plugin/tree/ee71d2a)
+is licensed under 0BSD, copyright 2020–2026 Dynalist Inc.
+The bundled WASM module and dictionary retain their own licenses.
+
+## Release
+
+Install the GitHub App on this repository with permission to write contents,
+push to `main`, and create release tags. In **Settings → Environments**, create
+the `release` environment. Under **Deployment branches and tags**, select
+**Selected branches and tags** and add only the `main` branch. This limits
+access to the App's private key to workflows running on `main`.
+
+In that environment, set the `RELEASE_APP_CLIENT_ID` variable and the
+`RELEASE_APP_PRIVATE_KEY` secret.
+
+1. Wait for **CI** to pass on `main`.
+2. Select **Actions → Release → Run workflow** on `main`. Enter a stable
+   version such as `0.0.1` without a leading `v`. You can use the current
+   version if it has no tag yet.
+3. If the version changes, **Release** asks GitHub to sign the version commit
+   for the App and checks the signature before pushing the commit and tag
+   together. The App needs a bypass for required status checks because CI
+   runs after the push. The tag starts **Publish**, which runs **Release build**
+   only after CI passes on the tag.
+4. Review the draft and its three files in **Releases** before publishing it.
+
+If **Publish** fails temporarily, rerun it on the existing tag. Rerun all
+jobs if the build artifacts have expired after seven days.
+
+To verify a downloaded file, replace the version below with its release tag.
+Run the same command for `manifest.json` and `styles.css`.
+
+```sh
+gh attestation verify main.js --repo mono0x/obsidian-migemo \
+  --signer-workflow mono0x/obsidian-migemo/.github/workflows/release-build.yml \
+  --source-ref refs/tags/0.0.1
+```
