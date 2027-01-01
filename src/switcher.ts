@@ -75,7 +75,10 @@ export class MigemoSwitcher extends SuggestModal<Match> {
 		const row = el.createDiv({ cls: 'migemo-switcher-row', attr: { title: entry.path } });
 		renderMatches(row.createSpan('migemo-switcher-name'), name, nameMatches);
 		if (alias) renderMatches(row.createSpan('migemo-switcher-alias'), alias, aliasMatches);
-		if (parent) renderMatches(row.createSpan('migemo-switcher-path'), parent, parentMatches);
+		if (parent) {
+			const path = row.createSpan('migemo-switcher-path');
+			renderMatches(path.createEl('bdi', { attr: { dir: 'ltr' } }), parent, parentMatches);
+		}
 	}
 
 	onChooseSuggestion({ entry: { file } }: Match, event: MouseEvent | KeyboardEvent): void {

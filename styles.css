@@ -34,7 +34,8 @@
 }
 
 .migemo-switcher-path {
-	text-align: end;
+	direction: rtl;
+	text-align: right;
 }
 
 .migemo-switcher-row .suggestion-highlight {
