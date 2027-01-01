@@ -1,3 +1,20 @@
-import { Plugin } from 'obsidian';
+import { Notice, Plugin } from 'obsidian';
+import { Migemo } from './migemo';
+import { MigemoSwitcher } from './switcher';
 
-export default class MigemoPlugin extends Plugin {}
+export default class MigemoPlugin extends Plugin {
+	onload(): void {
+		const migemo = new Migemo((error) => {
+			console.error('Migemo: could not load the dictionary', error);
+			new Notice('Migemo dictionary could not be loaded.');
+		});
+		this.register(() => migemo.dispose());
+
+		const switcher = new MigemoSwitcher(this, migemo);
+		this.addCommand({
+			id: 'open-switcher',
+			name: 'Open quick switcher',
+			callback: () => switcher.show(),
+		});
+	}
+}

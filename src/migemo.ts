@@ -9,9 +9,14 @@ export class Migemo {
 	private loading: Promise<Dictionary | null> | undefined;
 	private disposed = false;
 
+	constructor(private readonly onLoadError?: (error: unknown) => void) {}
+
 	load(): Promise<Dictionary | null> {
 		if (this.disposed) return Promise.resolve(null);
-		return this.loading ??= this.initialize();
+		return this.loading ??= this.initialize().catch((error: unknown) => {
+			if (!this.disposed) this.onLoadError?.(error);
+			return null;
+		});
 	}
 
 	dispose(): void {

@@ -3,6 +3,20 @@
 Migemo expands romaji into Japanese spellings, including hiragana, katakana, and
 dictionary entries. For example, `kensaku` can find `検索`.
 
+## Quick switcher
+
+Run **Migemo: Open quick switcher** from the command palette. To use it for
+Cmd+O on macOS or Ctrl+O on other platforms, assign that shortcut under
+**Settings → Hotkeys** and remove it from the built-in **Quick switcher: Open
+quick switcher** command.
+
+With an empty query, the switcher shows recently opened files. Type romaji or
+Japanese to search basenames, aliases, and vault-relative paths. Every
+space-separated term must match somewhere in the same file. Basename matches
+rank ahead of alias and path matches, with exact matches ahead of prefixes,
+substrings, and Migemo matches within each field. Recent files win ties.
+Press **Enter** to open the selection or **Cmd/Ctrl+Enter** to open it in a new tab.
+
 ## Build from a clean checkout
 
 Use Node.js 22 or 24, npm, and a shell with `curl`, `tar`, and `shasum`.
