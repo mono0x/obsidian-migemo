@@ -6,9 +6,11 @@
 .migemo-switcher-row {
 	display: flex;
 	align-items: baseline;
+	column-gap: 0.75em;
 }
 
 .migemo-switcher-name,
+.migemo-switcher-alias,
 .migemo-switcher-path {
 	min-width: 0;
 	overflow: hidden;
@@ -16,14 +18,26 @@
 	white-space: nowrap;
 }
 
+.migemo-switcher-name:not(:only-child) {
+	max-width: 70%;
+}
+
+.migemo-switcher-alias,
 .migemo-switcher-path {
 	flex: 1 1 0;
-	margin-inline-start: 0.75em;
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
+}
+
+.migemo-switcher-alias {
+	max-width: max-content;
+}
+
+.migemo-switcher-path {
 	text-align: end;
 }
 
-.migemo-switcher-path .suggestion-highlight {
-	color: var(--text-normal);
+.migemo-switcher-row .suggestion-highlight {
+	color: var(--text-accent);
+	font-weight: bold;
 }
