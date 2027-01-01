@@ -10,6 +10,7 @@
 		"dev": "node esbuild.config.mjs",
 		"prebuild": "npm run assets",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+		"deploy": "npm run build && sh scripts/deploy.sh",
 		"pretest": "npm run assets",
 		"test": "node scripts/test.mjs",
 		"version": "node version-bump.mjs && git add manifest.json versions.json",

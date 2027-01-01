@@ -67,6 +67,22 @@ notices.
 | [migemo-query v0.1.0](https://github.com/mono0x/migemo-query/releases/tag/v0.1.0) | `0e6cd973c8d9aa5e3e75a9818d9d843ef4e76191bfeee0d3859e492a4fca8df3` |
 | [migemo-query-dict v0.20261230.1](https://github.com/mono0x/migemo-query-dict/releases/tag/v0.20261230.1) | `3905115fcdebae2705886a4e046b280138b0da520daaba7f9c8aa9d446ba7299` |
 
+### Deploy to a local vault
+
+Enable the [Obsidian CLI](https://help.obsidian.md/cli) and make `obsidian`
+available on your `PATH`. Run `npm run deploy` to build and copy `main.js`,
+`manifest.json`, and `styles.css` into the CLI's default vault under
+`.obsidian/plugins/migemo/`. The vault must already have a `.obsidian` directory.
+
+Select a specific vault by name or ID with `OBSIDIAN_VAULT`.
+
+```sh
+OBSIDIAN_VAULT=Notes npm run deploy
+```
+
+Deploy reloads Migemo if it is already enabled in the target vault. On first
+install, enable **Migemo** under **Settings → Community plugins**.
+
 ### Use local upstream builds
 
 With both upstream checkouts next to this repository, build their artifacts,
