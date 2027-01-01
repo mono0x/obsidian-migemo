@@ -23,8 +23,12 @@ steps {
     depends = "eslint"
     exclude = List("pnpm-lock.yaml")
   }
-  ["tsc"] = (Builtins.tsc) {
-    prefix = "mise exec --"
+  ["tsc"] {
+    // typescript-eslint still needs the TypeScript 6 API. Both versions ship a tsc binary.
+    check = new CommandSpec {
+      command = "mise exec -- node node_modules/typescript7/bin/tsc --noEmit -p tsconfig.json"
+      effect = "read"
+    }
     depends = "assets"
     glob = sources
   }
