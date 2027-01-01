@@ -18,6 +18,10 @@ export function normalize(value: string): string {
 	return value.normalize('NFC').toLowerCase();
 }
 
+export function searchTerms(input: string): string[] {
+	return normalize(input).split(/\s+/u).filter(Boolean);
+}
+
 const pathCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
 export function rankFiles<T>(
@@ -26,7 +30,7 @@ export function rankFiles<T>(
 	dictionary: Dictionary | null,
 	limit: number,
 ): FileMatch<T>[] {
-	const terms = normalize(input).split(/\s+/u).filter(Boolean);
+	const terms = searchTerms(input);
 	if (!terms.length) {
 		return entries.filter(({ recent }) => Number.isFinite(recent))
 			.sort((left, right) => left.recent - right.recent)

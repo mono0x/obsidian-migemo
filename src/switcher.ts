@@ -1,4 +1,4 @@
-import { Keymap, parseFrontMatterAliases, Plugin, SuggestModal, TFile } from 'obsidian';
+import { Keymap, parseFrontMatterAliases, Plugin, renderMatches, SuggestModal, TFile } from 'obsidian';
 import type { FileEntry } from './file-ranking';
 import type { Migemo } from './migemo';
 import { getSwitcherSuggestions } from './switcher-suggestions';
@@ -70,13 +70,16 @@ export class MigemoSwitcher extends SuggestModal<Match> {
 		return getSwitcherSuggestions(this.entries, query, this.migemo.dictionary, this.limit);
 	}
 
-	renderSuggestion({ entry, name, alias, parent }: Match, el: HTMLElement): void {
+	renderSuggestion(match: Match, el: HTMLElement): void {
+		const { entry, name, alias, parent, nameMatches, aliasMatches, parentMatches } = match;
 		const row = el.createDiv({ cls: 'migemo-switcher-row', attr: { title: entry.path } });
-		row.createSpan({
-			cls: 'migemo-switcher-name',
-			text: alias ? `${name} · ${alias}` : name,
-		});
-		if (parent) row.createSpan({ cls: 'migemo-switcher-path', text: parent });
+		const label = row.createSpan('migemo-switcher-name');
+		renderMatches(label, name, nameMatches);
+		if (alias) {
+			label.appendText(' · ');
+			renderMatches(label.createSpan(), alias, aliasMatches);
+		}
+		if (parent) renderMatches(row.createSpan('migemo-switcher-path'), parent, parentMatches);
 	}
 
 	onChooseSuggestion({ entry: { file } }: Match, event: MouseEvent | KeyboardEvent): void {

@@ -23,3 +23,7 @@
 	font-size: var(--font-ui-smaller);
 	text-align: end;
 }
+
+.migemo-switcher-path .suggestion-highlight {
+	color: var(--text-normal);
+}
