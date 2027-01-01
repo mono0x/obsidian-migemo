@@ -4,9 +4,10 @@ import type { ViewState } from 'obsidian';
 import { Migemo } from '../src/migemo';
 import { SearchSession } from '../src/search-session';
 
-async function setup() {
+async function setup(dictionaryAvailable = true) {
 	const migemo = new Migemo();
-	assert.ok(await migemo.load());
+	if (dictionaryAvailable) assert.ok(await migemo.load());
+	const dictionary = dictionaryAvailable ? migemo : { dictionary: null, load: async () => null };
 	const input = {
 		value: 'kensaku',
 		selectionStart: 2,
@@ -60,7 +61,7 @@ async function setup() {
 			session.nativeSearchStarted();
 			return Promise.resolve();
 		},
-	}, input, clock, migemo, () => current, () => {
+	}, input, clock, dictionary, () => current, () => {
 		replays.push(input.value);
 		session.inputChanged(false);
 	}, () => {});
@@ -249,6 +250,19 @@ void test('native tag searches retain Migemo mode and pass the tag query through
 		await ui.tick();
 		assert.equal(ui.writes.length, 2);
 		assert.match('日本', new RegExp(String(ui.writes[1]?.state?.query).slice(1, -1)));
+	} finally {
+		ui.dispose();
+	}
+});
+
+void test('a dictionary load failure turns off Migemo and leaves native search available', async () => {
+	const ui = await setup(false);
+	try {
+		ui.session.toggle();
+		await ui.tick();
+		assert.equal(ui.session.enabled, false);
+		assert.equal(ui.input.value, 'kensaku');
+		assert.equal(ui.writes.length, 0);
 	} finally {
 		ui.dispose();
 	}

@@ -31,3 +31,20 @@ void test('disposing during compilation prevents dictionary creation', async () 
 	migemo.dispose();
 	assert.equal(await pending, null);
 });
+
+void test('a failed WASM compilation can be retried', async (context) => {
+	const failure = new Error('Transient compilation failure');
+	const errors: unknown[] = [];
+	const compile = context.mock.method(WebAssembly, 'compile', async () => {
+		throw failure;
+	});
+	const migemo = new Migemo((error) => errors.push(error));
+	try {
+		assert.equal(await migemo.load(), null);
+		assert.deepEqual(errors, [failure]);
+		compile.mock.restore();
+		assert.ok(await migemo.load());
+	} finally {
+		migemo.dispose();
+	}
+});

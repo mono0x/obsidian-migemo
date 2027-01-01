@@ -14,6 +14,7 @@ export class Migemo {
 	load(): Promise<Dictionary | null> {
 		if (this.disposed) return Promise.resolve(null);
 		return this.loading ??= this.initialize().catch((error: unknown) => {
+			this.loading = undefined;
 			if (!this.disposed) this.onLoadError?.(error);
 			return null;
 		});

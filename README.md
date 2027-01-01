@@ -42,6 +42,8 @@ with Advanced search controls.
 Copy `main.js`, `manifest.json`, and `styles.css` into
 `<vault>/.obsidian/plugins/migemo/`. Reload Obsidian and enable **Migemo** under
 **Settings → Community plugins**. Search runs locally with the bundled dictionary.
+Migemo requires WebAssembly SIMD support in Obsidian's browser engine. If the
+dictionary fails to load, enable **M** again or reopen the quick switcher to retry.
 
 ## Build from a clean checkout
 
@@ -55,7 +57,8 @@ npm run lint
 ```
 
 The first test, build, or watch run downloads and verifies these release archives.
-The asset cache is local to this checkout and ignored by Git. The resulting
+The asset cache is local to this checkout and ignored by Git. Build commands
+refresh cached release assets when a version or checksum changes. The resulting
 `main.js` contains the SIMD WASM module, compact dictionary, and source and license
 notices.
 
