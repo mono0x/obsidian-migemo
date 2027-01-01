@@ -114,18 +114,26 @@ details, and license texts.
 
 ## Release
 
-Configure the `release` environment with the GitHub App client ID in
-`RELEASE_APP_CLIENT_ID` and its private key in the `RELEASE_APP_PRIVATE_KEY`
-secret. Install the App on this repository with permission to write contents,
-push to `main`, and create release tags.
+Install the GitHub App on this repository with permission to write contents,
+push to `main`, and create release tags. In **Settings → Environments**, create
+the `release` environment. Under **Deployment branches and tags**, select
+**Selected branches and tags** and add only the `main` branch. This limits
+access to the App's private key to workflows running on `main`.
+
+In that environment, set the `RELEASE_APP_CLIENT_ID` variable and the
+`RELEASE_APP_PRIVATE_KEY` secret.
 
 1. Wait for **CI** to pass on `main`.
 2. Select **Actions → Release → Run workflow** on `main`. Enter a stable
    version such as `0.1.0` without a leading `v`. You can use the current
    version if it has no tag yet.
 3. **Release** pushes the version commit, if needed, and the matching tag
-   together. The tag starts **Publish**, which runs CI and **Release build**.
+   together. The tag starts **Publish**, which runs **Release build** only
+   after CI passes on the tag.
 4. Review the draft and its three files in **Releases** before publishing it.
+
+If **Publish** fails temporarily, rerun it on the existing tag. Rerun all
+jobs if the build artifacts have expired after seven days.
 
 To verify a downloaded file, replace the version below with its release tag.
 Run the same command for `manifest.json` and `styles.css`.

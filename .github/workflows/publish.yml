@@ -21,6 +21,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   build:
+    needs: check
     permissions:
       contents: read
       id-token: write # actions/attest signs the provenance with OIDC
@@ -31,7 +32,7 @@ jobs:
 
   publish:
     name: publish
-    needs: [check, build]
+    needs: build
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
